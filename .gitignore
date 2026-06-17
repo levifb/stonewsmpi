@@ -1,0 +1,28 @@
+# ---- dados brutos da RFB (gigantes, baixados via dadosstone.py) ----
+dados_brutos/
+
+# ---- artefatos gerados pelo pipeline (regeneraveis, centenas de MB) ----
+arestas.csv
+adj_empresas.jsonl
+adj_pessoas.jsonl
+grafo_empresas.csv
+clusters_empresas.csv
+
+# ---- logs ----
+*.log
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ---- Node (pptxgenjs) ----
+node_modules/
+
+# ---- temporarios de Office ----
+~$*
+
+# ---- SO / editor ----
+.DS_Store
+Thumbs.db
