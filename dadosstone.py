@@ -4,8 +4,13 @@ from tqdm import tqdm
 
 BASE_URL = "https://arquivos.receitafederal.gov.br/index.php/s/gn672Ad4CF8N6TK?dir=/Dados/Cadastros/CNPJ/2026-05"
 ARQUIVOS = [
-    "Empresas0.zip",
-    "Socios0.zip",
+    # Cadastro de empresas dividido em 10 arquivos (Empresas0..9). Para os NOMES
+    # de todas as empresas da amostra, precisamos dos 10 (os nomes ficam espalhados
+    # por todos eles), mesmo mantendo so o Socios0 para o grafo.
+    "Empresas0.zip", "Empresas1.zip", "Empresas2.zip", "Empresas3.zip",
+    "Empresas4.zip", "Empresas5.zip", "Empresas6.zip", "Empresas7.zip",
+    "Empresas8.zip", "Empresas9.zip",
+    "Socios0.zip",          # grafo continua na amostra Socios0
     "Cnaes.zip",
     "Naturezas.zip",
     "Qualificacoes.zip",

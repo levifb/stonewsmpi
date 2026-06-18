@@ -7,6 +7,14 @@ adj_empresas.jsonl
 adj_pessoas.jsonl
 grafo_empresas.csv
 clusters_empresas.csv
+empresas_info.csv
+estabelecimentos_info.csv
+
+# ---- cache do rotulador LLM (regeneravel) ----
+grupos_llm.json
+
+# ---- lib JS vendorizado pelo pyvis (regeneravel) ----
+lib/
 
 # ---- logs ----
 *.log
@@ -19,6 +27,9 @@ venv/
 
 # ---- Node (pptxgenjs) ----
 node_modules/
+
+# ---- segredos: chave de API (NUNCA versionar) ----
+.gemini_key
 
 # ---- temporarios de Office ----
 ~$*

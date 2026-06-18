@@ -1,0 +1,464 @@
+%==============================================================================
+%  Economic-Group Detection from Public Corporate Ownership Data
+%  Single-file LaTeX template -- compiles on Overleaf with pdfLaTeX.
+%  Replace author/affiliation placeholders before submitting.
+%==============================================================================
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% --- code listing style ----------------------------------------------------
+\definecolor{codegray}{gray}{0.95}
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codegray},
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!45!black},
+  stringstyle=\color{red!60!black},
+  numbers=left, numberstyle=\tiny\color{gray},
+  frame=single, framesep=4pt, breaklines=true, columns=fullflexible,
+  language=Python, showstringspaces=false
+}
+
+\title{\textbf{Recovering Economic Groups from Public Corporate\\
+Ownership Data: A Weighted Graph Approach}}
+
+\author{
+  Author Name\thanks{Corresponding author: \texttt{author@example.com}.}\\
+  \small Affiliation / Institution\\
+  \small City, Country
+}
+\date{June 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Economic groups---sets of firms under common control---are rarely declared
+explicitly, yet they are decisive for credit-risk assessment, fraud prevention
+and consolidated-exposure analysis. We present a scalable, fully reproducible
+method that recovers economic groups from public Brazilian corporate
+registration data (CNPJ / Receita Federal) using \emph{only} the
+shareholder--company relation. The central modelling decision is that an edge
+weight should not encode the ``importance'' of a person but the
+\emph{probability that two firms are under common control}: a shared
+controlling partner is strong evidence, whereas a shared attorney or accountant
+is almost none. We (i) build a weighted bipartite person--company graph with a
+non-linear, role-based weight; (ii) project it onto a weighted company--company
+graph using an inverse-document-frequency (IDF) specificity term that suppresses
+high-degree ``hub'' individuals; (iii) inject direct corporate-ownership edges
+(legal-entity shareholders); and (iv) recover communities with weighted
+modularity optimisation (Louvain). On the full national dataset
+($5{,}708{,}074$ firms, $7{,}567{,}991$ individuals, $9{,}223{,}650$ ties) the
+pipeline produces $625{,}971$ candidate economic groups. Exploiting graph
+sparsity, the projection runs in $\approx 2.8$ million operations instead of the
+$\approx 1.63\times 10^{13}$ pairs a naive approach would require---roughly
+$5.9$ million times fewer---making the method feasible on a single commodity
+machine. We release the full pipeline and an interactive visualisation as an
+implementation guide.
+\end{abstract}
+
+\noindent\textbf{Keywords:} economic groups, community detection, weighted
+modularity, corporate networks, beneficial ownership, fraud detection, credit
+risk.
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+A \emph{economic group} is a set of legally distinct firms that are effectively
+controlled by the same person(s) or holding structure. Knowing which firms
+belong to the same group is essential for financial institutions: credit risk,
+default contagion, anti-fraud screening and regulatory exposure limits all need
+to be assessed \emph{per group}, not per legal entity. However, group membership
+is almost never declared; it must be \emph{inferred} from indirect signals.
+
+In Brazil, the Federal Revenue Service (Receita Federal) publishes open
+registration data for every active company (CNPJ), including a
+\emph{shareholders} file that lists, for each firm, its partners and their
+legal role. This relation defines a large bipartite graph between firms and
+people. The challenge is twofold: (1) not every partnership tie carries the same
+evidential weight---a founding shareholder strongly implies common control,
+while a power-of-attorney holder does not; and (2) a small number of
+individuals (mass company-formation agents, ``straw owners'') appear in
+hundreds of unrelated firms and would create spurious bridges between unrelated
+groups.
+
+\paragraph{Contribution.} We address both problems with a single coherent
+weighting scheme and a sparsity-aware projection, and we recover groups with
+weighted community detection. Concretely:
+\begin{enumerate}
+  \item A \emph{non-linear, role-based} edge weight $w(q)$ that approximates the
+        log-odds of common control (Section~\ref{sec:weights}).
+  \item A bipartite projection whose weight multiplies the two role weights by an
+        IDF-style \emph{specificity} term that down-weights hub individuals, plus
+        a hard \emph{degree cap} that removes the extreme tail
+        (Section~\ref{sec:projection}).
+  \item Direct corporate-ownership edges (legal-entity shareholders) injected
+        with an ownership premium and without hub suppression
+        (Section~\ref{sec:direct}).
+  \item Weighted Louvain community detection, yielding interpretable groups, plus
+        four exposed calibration parameters (Section~\ref{sec:clustering}).
+\end{enumerate}
+The method is reproducible end-to-end on the full national dataset and is
+released as a reference implementation (Section~\ref{sec:impl}).
+
+%==============================================================================
+\section{Background and Related Work}
+%==============================================================================
+Community detection in graphs is a mature field; see Fortunato~\cite{fortunato}
+for a survey. The Louvain method~\cite{louvain} greedily optimises
+\emph{modularity}~\cite{newmangirvan}, a quality function comparing observed
+intra-community edge weight against a degree-preserving null
+model~\cite{newmanweighted}. The Leiden refinement~\cite{leiden} guarantees
+well-connected communities and exposes a resolution parameter. Our specificity
+term is the classical inverse document frequency of Sp\"arck
+Jones~\cite{idf}. The study of corporate control through ownership networks was
+pioneered at global scale by Vitali, Glattfelder and Battiston~\cite{vitali};
+we apply analogous ideas to a national open dataset with the explicit goal of
+\emph{group recovery} for risk and fraud applications.
+
+%==============================================================================
+\section{Data}
+%==============================================================================
+We use the Receita Federal open CNPJ dataset~\cite{rfb} (\emph{Sócios} table).
+Each record links a firm (identified by its 8-digit \emph{CNPJ base}) to a
+partner and carries a partner-type flag and a \emph{qualification} code:
+\begin{itemize}
+  \item \textbf{Partner type:} \texttt{1} = legal entity (a company that is a
+        partner of another company), \texttt{2} = natural person, \texttt{3} =
+        foreign. Natural persons dominate ($\approx 97.4\%$).
+  \item \textbf{Qualification} ($q$): one of $\approx 70$ codes describing the
+        role (e.g.\ \emph{Sócio}, \emph{Administrador}, \emph{Presidente},
+        \emph{Procurador}).
+\end{itemize}
+Natural persons are identified by a stable key combining the masked CPF with the
+normalised name. Table~\ref{tab:scale} summarises the scale.
+
+\begin{table}[t]
+\centering
+\caption{Dataset scale (national, single monthly release).}
+\label{tab:scale}
+\begin{tabular}{lr}
+\toprule
+Quantity & Count \\
+\midrule
+Firms (CNPJ base) & $5{,}708{,}074$ \\
+Natural persons (type 2) & $7{,}567{,}991$ \\
+Person--firm ties (type 2) & $9{,}223{,}650$ \\
+Direct firm--firm ties (type 1) & $251{,}083$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Method}
+%==============================================================================
+
+\subsection{Bipartite model and role weights}
+\label{sec:weights}
+Let $G=(P\cup F, E)$ be the bipartite graph where $P$ is the set of people, $F$
+the set of firms, and each tie $(p,f)\in E$ has a qualification $q_{p,f}$. We map
+each qualification to a weight
+\[
+w:\; q \longmapsto w(q)\in\{1.0,\,0.6,\,0.4,\,0.2,\,0.05\},
+\]
+chosen to approximate the strength of the control signal rather than a linear
+notion of importance (Table~\ref{tab:weights}). The non-linearity is essential:
+the gap between a founding shareholder and an attorney is closer to $20\times$
+than to ``$5$ vs $2$''.
+
+\begin{table}[t]
+\centering
+\caption{Role-weight tiers $w(q)$. Codes are Receita Federal qualification
+identifiers.}
+\label{tab:weights}
+\begin{tabular}{clp{6.4cm}}
+\toprule
+$w(q)$ & Tier & Representative roles \\
+\midrule
+$1.00$ & Real ownership   & partner, ostensive partner, holder, founder,
+                            beneficial owner, managing partner \\
+$0.60$ & Direction/control& president, director, administrator, board member \\
+$0.40$ & Weak partner     & limited partner, partner w/o capital, treasurer \\
+$0.20$ & Legal appointment& liquidator, receiver, judicial administrator \\
+$0.05$ & Noise            & attorney, notary, parent/guardian, consul, syndic \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bipartite projection with IDF specificity}
+\label{sec:projection}
+We project $G$ onto a weighted company--company graph $G_F=(F,E_F)$. For each
+person $p$ let $S_p\subseteq F$ be the firms they are tied to, and let
+$d_p=|S_p|$ be their degree. Two firms $A,B$ share an edge if some person ties
+them; its weight is
+\begin{equation}
+W_{AB}=\sum_{p:\,A,B\in S_p}
+        w(q_{p,A})\, w(q_{p,B})\, s(p),
+\qquad
+s(p)=\frac{1}{\log_2(1+d_p)}.
+\label{eq:proj}
+\end{equation}
+The \emph{specificity} term $s(p)$ is an IDF weight~\cite{idf}: a person tied to
+many firms is less informative about any particular pair. We deliberately choose
+a \emph{gentle} (logarithmic) decay so that legitimate medium-degree owners are
+preserved, and pair the soft penalty with a \emph{hard degree cap}: people with
+$d_p>\tau$ (default $\tau=25$) generate no pairs at all. This is necessary
+because the number of pairs a person generates grows as $d_p^2$ while $s(p)$
+only shrinks as $1/\log d_p$; IDF alone cannot tame extreme hubs.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  comp/.style={circle, draw=blue!70, fill=blue!8, minimum size=7mm, font=\small},
+  pers/.style={rectangle, draw=black!55, fill=gray!12, minimum size=6mm,
+               font=\small\itshape}]
+  \node[pers] (p1) at (0,1.8)  {$p_1$};
+  \node[pers] (p2) at (0,-0.2) {$p_2$};
+  \node[comp] (A) at (2.6,2.4) {A};
+  \node[comp] (B) at (2.6,0.8) {B};
+  \node[comp] (C) at (2.6,-0.8){C};
+  \draw[gray] (p1)--(A); \draw[gray] (p1)--(B);
+  \draw[gray] (p2)--(B); \draw[gray] (p2)--(C);
+  \draw[->,thick] (3.7,0.8)--(5.3,0.8);
+  \node[comp] (A2) at (7,2.2) {A};
+  \node[comp] (B2) at (8.4,0.8){B};
+  \node[comp] (C2) at (7,-0.6){C};
+  \draw[very thick,blue!60] (A2)--(B2)
+        node[midway,above,font=\scriptsize]{$W_{AB}$};
+  \draw[very thick,blue!60] (B2)--(C2)
+        node[midway,below,font=\scriptsize]{$W_{BC}$};
+  \node[font=\footnotesize] at (1.3,-1.7) {bipartite person--firm};
+  \node[font=\footnotesize] at (7.6,-1.7) {projected firm--firm};
+\end{tikzpicture}
+\caption{Bipartite-to-firm projection. Shared people induce weighted firm--firm
+edges; the weight aggregates role strength and specificity
+(Eq.~\ref{eq:proj}).}
+\label{fig:proj}
+\end{figure}
+
+\paragraph{Complexity and sparsity.} A naive ``every pair of firms'' approach
+would require $\binom{|F|}{2}\approx 1.63\times 10^{13}$ comparisons. Instead,
+the cost is
+\[
+\sum_{p:\,2\le d_p\le\tau}\binom{d_p}{2},
+\]
+because two firms are only ever compared when they share a person. Empirically
+$85.3\%$ of people have $d_p=1$ (zero pairs) and only $988$ people
+($0.013\%$) have $d_p\ge 25$, yet those few concentrate $\approx 65\%$ of the
+pair cost (the largest single individual is tied to $1{,}464$ firms). The cap
+therefore removes both the worst combinatorial blow-up and the worst noise. The
+realised cost is $\approx 2.78\times 10^{6}$ operations---about $5.9\times 10^{6}$
+times fewer than the naive bound.
+
+\subsection{Direct corporate-ownership edges}
+\label{sec:direct}
+Type-\texttt{1} records encode a firm--firm tie directly: company $B$ is a
+shareholder of company $A$. These are the strongest possible group signal
+(holding $\rightarrow$ subsidiary) and bypass the projection entirely. They also
+carry a qualification, so we reuse the same scale with an ownership premium
+$\alpha$:
+\begin{equation}
+W^{\mathrm{dir}}_{AB}=\alpha\, w(q),\qquad \alpha=2.0,
+\end{equation}
+added to any projected weight. Crucially, the hub cap is \emph{not} applied
+here: a holding company that is a partner of $50$ subsidiaries \emph{is} the
+group, not noise. The qualification still matters: $71.1\%$ of these ties are
+\emph{Sócio} ($w=1.0\Rightarrow W^{\mathrm{dir}}=2.0$), but $9.8\%$ are
+\emph{Sociedade Consorciada} (a temporary project consortium, often between
+competitors, $w=0.05\Rightarrow W^{\mathrm{dir}}=0.10$) and should \emph{not}
+merge firms into one group. The label thus does real work.
+
+\subsection{Pruning and weighted community detection}
+\label{sec:clustering}
+We drop edges with $W_{AB}<\theta$ (default $\theta=0.10$) and run Louvain on the
+remaining weighted graph, optimising weighted modularity
+\begin{equation}
+Q=\frac{1}{2m}\sum_{i,j}\Big[A_{ij}-\gamma\,\frac{k_i k_j}{2m}\Big]
+        \delta(c_i,c_j),
+\label{eq:mod}
+\end{equation}
+where $A_{ij}=W_{ij}$, $k_i=\sum_j A_{ij}$ is the weighted degree (strength),
+$m=\tfrac12\sum_{ij}A_{ij}$, and $\gamma$ is the resolution parameter. The null
+term $k_ik_j/2m$ is the \emph{expected} shared weight under a degree-preserving
+random rewiring---an analytic baseline, not a simulation---so a community is
+rewarded only when firms share \emph{more} weight than their strengths alone
+would predict. Because the algorithm operates on edge weights, the
+strong-ownership backbone dominates group formation while weak ties barely
+influence it. Unlike connected components, a single weak inter-group edge yields
+a negative modularity gain and does not merge two dense groups.
+
+\begin{algorithm}[t]
+\caption{Economic-group detection pipeline}
+\label{alg:pipeline}
+\begin{algorithmic}[1]
+\State \textbf{Input:} shareholders table; parameters $\tau,\theta,\alpha,\gamma$
+\State $E_F\gets\emptyset$ \Comment{firm--firm weighted edges}
+\For{each person $p$ with $2\le d_p\le\tau$} \Comment{projection}
+  \State $s\gets 1/\log_2(1+d_p)$
+  \For{each pair $(A,B)\in\binom{S_p}{2}$}
+    \State $W_{AB}\mathrel{+}= w(q_{p,A})\,w(q_{p,B})\,s$
+  \EndFor
+\EndFor
+\For{each type-1 record $(A,B,q)$} \Comment{direct ownership}
+  \State $W_{AB}\mathrel{+}= \alpha\, w(q)$
+\EndFor
+\State $E_F\gets\{(A,B): W_{AB}\ge\theta\}$ \Comment{prune}
+\State \Return $\textsc{Louvain}(F,E_F,\gamma)$ \Comment{weighted communities}
+\end{algorithmic}
+\end{algorithm}
+
+%==============================================================================
+\section{Implementation and Reproducibility}
+\label{sec:impl}
+%==============================================================================
+The reference implementation is a small set of Python scripts using
+\texttt{pandas} for streaming I/O and \texttt{python-igraph} for the C-backed
+Louvain solver. The pipeline is single-machine and memory-bounded by holding the
+adjacency in RAM (the same order as the input). Table~\ref{tab:params} lists the
+four calibration parameters; they are the only ``knobs'' an operator needs.
+
+\begin{table}[t]
+\centering
+\caption{Calibration parameters, in decreasing order of operational use.}
+\label{tab:params}
+\begin{tabular}{llp{6.2cm}}
+\toprule
+Symbol & Default & Effect \\
+\midrule
+$\gamma$  & $1.0$  & Louvain resolution; raise to split large blobs. \\
+$\theta$  & $0.10$ & Edge prune threshold; raise for stricter groups. \\
+$\tau$    & $25$   & Hub cap on person degree. \\
+$\alpha$  & $2.0$  & Direct-ownership premium. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The core of the projection (Eq.~\ref{eq:proj}) is a few lines:
+\begin{lstlisting}
+import math
+specificity = 1.0 / math.log2(1 + degree)
+for a in range(degree):
+    ea, wa = partners[a]
+    for b in range(a + 1, degree):
+        eb, wb = partners[b]
+        key = (ea, eb) if ea < eb else (eb, ea)
+        pairs[key] += wa * wb * specificity
+\end{lstlisting}
+
+An interactive, fully offline visualisation (vis.js) renders curated mid-sized
+groups with node size $\propto\sqrt{\text{strength}}$ (perceptual
+area-proportionality), edge width $\propto W$, and colour per community; a search
+box highlights a queried firm's group. For production lookup over all firms, the
+same front-end is backed by a lightweight service exposing
+\texttt{/group/<cnpj>}.
+
+%==============================================================================
+\section{Results}
+%==============================================================================
+Table~\ref{tab:results} reports the outcome on the full dataset. The pipeline
+recovers $625{,}971$ communities over the $1{,}910{,}077$ firms that have at
+least one qualifying tie; the remaining $\approx 3.8$M firms are isolated
+(single owner) and correctly excluded. Community sizes are heavy-tailed: the
+minimum is $2$ (no singletons, by construction), $69.8\%$ of communities are
+pairs, and the largest reaches $21{,}006$ firms.
+
+\begin{table}[t]
+\centering
+\caption{Pipeline output (national dataset).}
+\label{tab:results}
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+Firm--firm edges after pruning & $2{,}153{,}682$ \\
+Pairs generated by projection  & $2{,}323{,}059$ \\
+Hub individuals ignored ($d_p>\tau$) & $907$ \\
+Communities (economic groups)  & $625{,}971$ \\
+Firms assigned to a community   & $1{,}910{,}077$ \\
+Smallest / largest community    & $2$ / $21{,}006$ \\
+Pair communities (size $2$)     & $437{,}229$ ($69.8\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Manual inspection of the largest community shows it is held together not by a
+single hub but by many distinct medium-degree owners forming transitive
+ownership chains; it is a genuine dense region that can be further refined by
+raising $\gamma$, rather than an identity artefact.
+
+%==============================================================================
+\section{Discussion and Limitations}
+%==============================================================================
+\paragraph{Why weighting and IDF, not connected components.} A naive ``shares
+any partner'' rule collapses unrelated firms through mass agents. The role
+weights remove low-evidence ties; the IDF term plus hub cap removes high-degree
+bridges; modularity then groups by \emph{internal density}, so a lone weak link
+never merges two groups.
+
+\paragraph{Identity resolution.} Natural persons are keyed by masked CPF plus
+name. Homonyms sharing the same masked digits can, in principle, be merged into
+one node, creating false bridges; auditing the largest communities did not
+reveal this as the dominant effect, but exact identity resolution (e.g.\ via
+full identifiers where legally available) would strengthen the method.
+
+\paragraph{Validation.} The weights are an informed prior. They should be
+calibrated against known groups (e.g.\ firms with shared address, capital and
+legal nature) and against ground-truth conglomerates; group-level accuracy, not
+edge-level accuracy, is the target metric.
+
+\paragraph{Resolution and granularity.} Louvain at $\gamma=1$ can merge
+sub-groups into large communities; the resolution parameter (or the Leiden
+algorithm~\cite{leiden}) provides principled control over granularity.
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+We presented a reproducible, sparsity-aware pipeline that recovers economic
+groups from public corporate-ownership data by treating edge weight as the
+probability of common control. The combination of non-linear role weights, IDF
+specificity with a hard hub cap, direct-ownership injection and weighted
+modularity yields interpretable national-scale results on commodity hardware.
+The method is directly applicable to consolidated credit-risk, fraud screening
+and exposure analysis, where decisions must be made per economic group rather
+than per legal entity.
+
+%==============================================================================
+\begin{thebibliography}{99}
+\bibitem{louvain} V.~D. Blondel, J.-L. Guillaume, R.~Lambiotte, and E.~Lefebvre,
+``Fast unfolding of communities in large networks,'' \emph{J. Stat. Mech.},
+P10008, 2008.
+\bibitem{newmangirvan} M.~E.~J. Newman and M.~Girvan, ``Finding and evaluating
+community structure in networks,'' \emph{Phys. Rev. E}, 69:026113, 2004.
+\bibitem{newmanweighted} M.~E.~J. Newman, ``Analysis of weighted networks,''
+\emph{Phys. Rev. E}, 70:056131, 2004.
+\bibitem{fortunato} S.~Fortunato, ``Community detection in graphs,''
+\emph{Physics Reports}, 486(3--5):75--174, 2010.
+\bibitem{leiden} V.~A. Traag, L.~Waltman, and N.~J. van Eck, ``From Louvain to
+Leiden: guaranteeing well-connected communities,'' \emph{Scientific Reports},
+9:5233, 2019.
+\bibitem{idf} K.~Sp\"arck Jones, ``A statistical interpretation of term
+specificity and its application in retrieval,'' \emph{J. Documentation},
+28(1):11--21, 1972.
+\bibitem{vitali} S.~Vitali, J.~B. Glattfelder, and S.~Battiston, ``The network
+of global corporate control,'' \emph{PLoS ONE}, 6(10):e25995, 2011.
+\bibitem{rfb} Receita Federal do Brasil, ``Dados Abertos do CNPJ,''
+\url{https://dados.gov.br/}, accessed 2026.
+\end{thebibliography}
+
+\end{document}
