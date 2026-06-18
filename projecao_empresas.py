@@ -27,12 +27,27 @@ from collections import defaultdict
 
 import pandas as pd
 
+from pesos import w_papel
+
 ARQUIVO_ARESTAS = "arestas.csv"
+ARQUIVO_SOCIOS = "dados_brutos/socios.SOCIOCSV"
 GRAFO_EMPRESAS = "grafo_empresas.csv"
 
 CHUNKSIZE = 500_000
 CAP_GRAU = 25
 MIN_PESO_ARESTA = 0.10
+
+# Arestas de PROPRIEDADE DIRETA (PJ sócia de PJ, identificador "1" no SOCIOCSV).
+# Sinal mais forte de grupo: peso = PREMIO_DIRETO * w_papel(qualif), aplicado UMA vez,
+# SEM especificidade e SEM cap de hub (holding dona de N empresas é o grupo, não ruído).
+INCLUIR_DIRETAS = True
+PREMIO_DIRETO = 2.0
+
+# Indices das colunas no SOCIOCSV (arquivo sem cabecalho)
+COL_S_BASICO = 0
+COL_S_IDENTIFICADOR = 1
+COL_S_DOC = 3            # CNPJ (14 digitos) da PJ socia, quando identificador == "1"
+COL_S_QUALIFICACAO = 4
 
 
 def _carregar_pessoas(arquivo_arestas):
@@ -69,7 +84,7 @@ def _carregar_pessoas(arquivo_arestas):
         print(f"  carregadas {lidas} arestas...", flush=True)
 
     print(f"  {len(pessoas)} pessoas, {len(empresas)} empresas em memoria")
-    return pessoas, empresas
+    return pessoas, empresas, empresa_idx
 
 
 def _projetar(pessoas):
@@ -101,11 +116,46 @@ def _projetar(pessoas):
     return pares
 
 
+def _adicionar_diretas(pares, empresa_idx, empresas, arquivo_socios=ARQUIVO_SOCIOS):
+    """Lê o SOCIOCSV (identificador '1' = PJ sócia) e SOMA arestas empresa->empresa
+    diretas em `pares`. Adiciona ao espaço de índices novas empresas-sócias que ainda
+    não estavam no grafo via pessoa. NÃO aplica especificidade nem cap de hub."""
+    leitor = pd.read_csv(
+        arquivo_socios, sep=";", encoding="latin1", header=None, dtype=str,
+        keep_default_na=False, chunksize=CHUNKSIZE,
+    )
+    n = nos_novos = 0
+    for chunk in leitor:
+        pj = chunk[chunk[COL_S_IDENTIFICADOR] == "1"]
+        for row in pj.itertuples(index=False, name=None):
+            doc = row[COL_S_DOC].strip()
+            if len(doc) != 14 or not doc.isdigit():
+                continue                      # PJ estrangeira / doc inválido
+            a = "E:" + row[COL_S_BASICO]
+            b = "E:" + doc[:8]                # básico (8 primeiros) da PJ sócia
+            if a == b:
+                continue                      # ex.: cotas em tesouraria
+            w = PREMIO_DIRETO * w_papel(row[COL_S_QUALIFICACAO])
+            ia = empresa_idx.get(a)
+            if ia is None:
+                ia = len(empresas); empresa_idx[a] = ia; empresas.append(a); nos_novos += 1
+            ib = empresa_idx.get(b)
+            if ib is None:
+                ib = len(empresas); empresa_idx[b] = ib; empresas.append(b); nos_novos += 1
+            chave = (ia, ib) if ia < ib else (ib, ia)
+            pares[chave] += w
+            n += 1
+    print(f"  {n} arestas diretas mescladas ({nos_novos} empresas novas no grafo)")
+
+
 def gerar_grafo_empresas(arquivo_arestas=ARQUIVO_ARESTAS,
                          arquivo_saida=GRAFO_EMPRESAS):
-    pessoas, empresas = _carregar_pessoas(arquivo_arestas)
+    pessoas, empresas, empresa_idx = _carregar_pessoas(arquivo_arestas)
     pares = _projetar(pessoas)
     del pessoas
+    if INCLUIR_DIRETAS:
+        print("Mesclando arestas de propriedade direta (PJ sócia)...", flush=True)
+        _adicionar_diretas(pares, empresa_idx, empresas)
 
     escritas = 0
     with open(arquivo_saida, "w", newline="", encoding="utf-8") as f:

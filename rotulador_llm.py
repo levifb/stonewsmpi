@@ -110,18 +110,27 @@ def _prompt(empresas):
 
 
 def _gemini(empresas):
-    """Rotulagem real via Google Gemini. Requer GEMINI_API_KEY/GOOGLE_API_KEY."""
+    """Rotulagem real via Google Gemini. Requer GEMINI_API_KEY/GOOGLE_API_KEY.
+    Tenta algumas vezes (erros 5xx do Gemini são transitórios)."""
+    import time
     from google import genai
     client = genai.Client(api_key=_api_key())
-    resp = client.models.generate_content(model=MODELO, contents=_prompt(empresas))
-    txt = resp.text or ""
-    m = re.search(r"\{.*\}", txt, re.S)
-    data = json.loads(m.group(0)) if m else {}
-    return {"nome_grupo": data.get("nome_grupo", "—"),
-            "setor_real": data.get("setor_real", "—"),
-            "fonte": "IA (Gemini)",
-            "confianca": data.get("confianca", ""),
-            "justificativa": data.get("justificativa", "")}
+    ultimo = None
+    for tentativa in range(3):
+        try:
+            resp = client.models.generate_content(model=MODELO, contents=_prompt(empresas))
+            txt = resp.text or ""
+            m = re.search(r"\{.*\}", txt, re.S)
+            data = json.loads(m.group(0)) if m else {}
+            return {"nome_grupo": data.get("nome_grupo", "—"),
+                    "setor_real": data.get("setor_real", "—"),
+                    "fonte": "IA (Gemini)",
+                    "confianca": data.get("confianca", ""),
+                    "justificativa": data.get("justificativa", "")}
+        except Exception as e:
+            ultimo = e
+            time.sleep(1.5 * (tentativa + 1))
+    raise ultimo
 
 
 def rotular_grupo(cluster_id, empresas):
@@ -137,6 +146,8 @@ def rotular_grupo(cluster_id, empresas):
             r["fonte"] = f"heurística (falha IA: {type(ex).__name__})"
     else:
         r = _heuristica(empresas)
-    _cache[cid] = r
-    _save_cache()
+    # não cacheia falha transitória de IA (pra tentar de novo na próxima)
+    if "falha" not in r["fonte"]:
+        _cache[cid] = r
+        _save_cache()
     return r

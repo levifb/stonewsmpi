@@ -15,7 +15,8 @@ from collections import defaultdict, Counter
 
 import pandas as pd
 import pyvis
-from flask import Flask, jsonify, send_file, Response
+import igraph as ig
+from flask import Flask, jsonify, send_file, Response, request
 
 import rotulador_llm
 
@@ -25,6 +26,12 @@ MAX_NODES = 1500  # so ~36 clusters (de 626k) passam disso; o resto renderiza in
                   # Acima disso o navegador fica lento (e vira hairball ilegivel).
 ADDR_CAP = 20     # endereco com MAIS de N empresas (na amostra inteira) = escritorio
                   # de contabilidade / virtual; NAO valida sede comum (cap tipo-hub).
+BLOB_AVISO = 300  # grupos acima disso podem ser "blobs" (sub-grupos fundidos);
+                  # o rotulo da IA pode misturar grupos -> avisamos no painel.
+REFINAR_ACIMA = 300  # grupos maiores que isso sao REFINADOS localmente (re-Louvain
+                     # no subgrafo) p/ revelar o sub-grupo real do CNPJ buscado.
+RES_LOCAL = 1.0      # resolucao DEFAULT do refino local. Ajustavel por ?res= e pelo
+                     # slider no painel (0 = grupo completo, maior = mais apertado).
 
 app = Flask(__name__)
 
@@ -142,6 +149,48 @@ def fmt_capital(v):
     return "R$ " + s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+_refino_cache = {}   # cluster -> {no: sub-comunidade}  (membership do refino local)
+
+
+def _subcomunidades(cluster, res):
+    """Re-Louvain no subgrafo do cluster, em isolamento, na resolução `res`."""
+    chave = (cluster, res)
+    if chave in _refino_cache:
+        return _refino_cache[chave]
+    arestas = CLUSTER_EDGES.get(cluster, [])
+    m = {}
+    if arestas:
+        g = ig.Graph.TupleList(((a, b, w) for a, b, w in arestas),
+                               weights=True, directed=False)
+        try:
+            part = g.community_multilevel(weights=g.es["weight"], resolution=res)
+        except TypeError:
+            part = g.community_multilevel(weights=g.es["weight"])
+        m = {g.vs[v]["name"]: c for c, comp in enumerate(part) for v in comp}
+    _refino_cache[chave] = m
+    return m
+
+
+def membros_do_grupo(chave, res=None):
+    """(cluster, empresas, refinado?, tamanho_original, chave_cache). Grupos grandes
+    são refinados ao sub-grupo do CNPJ buscado. res=0 desliga o refino (grupo cheio)."""
+    if res is None:
+        res = RES_LOCAL
+    c = CNPJ_CLUSTER.get(chave)
+    if c is None:
+        return None, [], False, 0, None
+    todos = CLUSTER_EMP[c]
+    tam = len(todos)
+    if res <= 0 or tam <= REFINAR_ACIMA:
+        return c, todos, False, tam, c
+    m = _subcomunidades(c, res)
+    sc = m.get(chave)
+    if sc is None:
+        return c, todos, False, tam, c
+    membros = [e for e in todos if m.get(e) == sc]
+    return c, membros, True, tam, f"{c}:{res}:{sc}"
+
+
 @app.route("/vis-network.min.js")
 def _visjs():
     return send_file(VIS_JS, mimetype="application/javascript")
@@ -154,20 +203,23 @@ def _viscss():
 
 @app.route("/group/<cnpj>")
 def group(cnpj):
+    res = request.args.get("res", default=None, type=float)
     chave = "E:" + re.sub(r"\D", "", cnpj)
-    c = CNPJ_CLUSTER.get(chave)
+    c, emps, refinado, tam_orig, _ = membros_do_grupo(chave, res)
     if c is None:
         return jsonify(found=False, query=chave,
                        reason="CNPJ sem grupo: empresa de sócio único / isolada, "
                               "ou não consta no dataset.")
-    emps = CLUSTER_EMP[c]
     tamanho = len(emps)
     nota = ""
+    if refinado:
+        nota = (f"Sub-grupo refinado de um grupo maior de {tam_orig:,} empresas "
+                f"(resolução local).")
     sel = emps
     if tamanho > MAX_NODES:
         sel = sorted(emps, key=lambda e: -FORCA.get(e, 0.0))[:MAX_NODES]
-        nota = (f"Grupo com {tamanho:,} empresas; exibindo as {MAX_NODES} mais "
-                f"centrais (renderizar tudo travaria o navegador).")
+        nota = ((nota + " ") if nota else "") + \
+            f"Exibindo as {MAX_NODES} mais centrais de {tamanho:,}."
     selset = set(sel)
 
     # VALIDAÇÃO POR ENDEREÇO: conta endereços presentes em >=2 empresas do grupo,
@@ -238,14 +290,16 @@ def group(cnpj):
     return jsonify(found=True, query=chave, cluster=c, size=tamanho,
                    shown=len(sel), note=nota, nodes=nodes, edges=edges,
                    colocated=n_colo, shared_addr=n_shared_addr, max_addr=max_addr,
-                   setor=top_setor)
+                   setor=top_setor, refinado=refinado, original=tam_orig)
 
 
-@app.route("/label/<cluster>")
-def label(cluster):
-    """Rótulo do grupo via LLM (padronização de marca + setor real). Sob demanda."""
-    emps = CLUSTER_EMP.get(cluster)
-    if not emps:
+@app.route("/label/<cnpj>")
+def label(cnpj):
+    """Rótulo via LLM (marca + setor) sobre o SUB-GRUPO refinado do CNPJ buscado."""
+    res = request.args.get("res", default=None, type=float)
+    chave = "E:" + re.sub(r"\D", "", cnpj)
+    c, emps, refinado, tam_orig, key = membros_do_grupo(chave, res)
+    if c is None:
         return jsonify(found=False)
     # passa uma amostra ampla (heurística usa breadth; o LLM corta p/ MAX_EMPRESAS)
     emps_ord = sorted(emps, key=lambda e: -FORCA.get(e, 0.0))[:150]
@@ -257,7 +311,9 @@ def label(cluster):
         dados.append({"razao": info[0] if info else b,
                       "fantasia": est[0] if est else "",
                       "cnae_nome": est[1] if est else ""})
-    return jsonify(found=True, **rotulador_llm.rotular_grupo(cluster, dados))
+    r = rotulador_llm.rotular_grupo(key, dados)
+    return jsonify(found=True, size=len(emps), blob=(len(emps) > BLOB_AVISO),
+                   refinado=refinado, **r)
 
 
 @app.route("/")
@@ -309,6 +365,12 @@ PAGINA = r"""<!DOCTYPE html>
     <input id="q" placeholder="CNPJ (8 dígitos do CNPJ básico)"
            onkeydown="if(event.key==='Enter')buscar()">
     <button onclick="buscar()">Mostrar grupo</button>
+    <label style="color:#9aa4b0;font-size:13px;margin-left:14px">Refino do grupo:
+      <input id="res" type="range" min="0" max="3" step="0.5" value="1"
+        oninput="document.getElementById('resval').textContent=(this.value=='0'?'grupo completo':this.value);"
+        onchange="if(document.getElementById('q').value.trim())buscar();"
+        style="vertical-align:middle;width:120px">
+      <span id="resval" style="color:#cfd6dd;font-weight:bold">1</span></label>
     <span id="msg"></span>
     <div class="hint">Funciona para qualquer empresa do dataset · tamanho do nó =
       grau ponderado · espessura = peso do vínculo · passe o mouse para ver razão
@@ -346,10 +408,11 @@ PAGINA = r"""<!DOCTYPE html>
   };
   async function buscar(){
     var v = document.getElementById('q').value.trim();
+    var res = document.getElementById('res').value;
     var msg = document.getElementById('msg');
     if(!v){ return; }
     msg.style.color = '#9aa4b0'; msg.textContent = 'buscando...';
-    var r = await fetch('/group/' + encodeURIComponent(v));
+    var r = await fetch('/group/' + encodeURIComponent(v) + '?res=' + res);
     var d = await r.json();
     if(!d.found){
       msg.style.color = '#e0734d'; msg.textContent = d.reason;
@@ -396,14 +459,21 @@ PAGINA = r"""<!DOCTYPE html>
     // rótulo do grupo via LLM (não bloqueia o grafo)
     var lbl = document.getElementById('grupo-label');
     lbl.innerHTML = '🤖 analisando grupo…';
-    fetch('/label/' + encodeURIComponent(d.cluster))
+    fetch('/label/' + encodeURIComponent(v) + '?res=' + res)
       .then(function(r){ return r.json(); })
       .then(function(L){
         if(!L.found){ lbl.innerHTML = ''; return; }
         var ia = (L.fonte || '').indexOf('IA') >= 0;
         var tag = '<span class="tag">' + (ia ? '🤖 IA' : '⚙️ heurística') + '</span>';
+        var ref = L.refinado ? ' <span style="color:#7fc7ff;font-size:12px">' +
+                  '(sub-grupo refinado)</span>' : '';
         lbl.innerHTML = '<b>Grupo:</b> ' + (L.nome_grupo || '—') +
-                        ' &nbsp;·&nbsp; <b>Setor real:</b> ' + (L.setor_real || '—') + tag;
+                        ' &nbsp;·&nbsp; <b>Setor real:</b> ' + (L.setor_real || '—') +
+                        tag + ref;
+        if(L.blob){
+          lbl.innerHTML += '<br><span style="color:#e8a13a;font-size:12px">' +
+            '⚠ grupo grande (' + L.size + ' empresas) — pode misturar sub-grupos</span>';
+        }
       })
       .catch(function(){ lbl.innerHTML = ''; });
   }

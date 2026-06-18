@@ -19,7 +19,7 @@ SEED = 42
 
 # Resolucao do Louvain. >1 quebra comunidades grandes em grupos menores e mais
 # coesos; <1 funde. Suba se aparecerem "blobs" gigantes (ex.: 1.5, 2.0).
-RESOLUCAO = 1.0
+RESOLUCAO = 2.0
 
 
 def _ler_arestas(arquivo):
