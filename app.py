@@ -11,6 +11,7 @@ Le clusters_empresas.csv e grafo_empresas.csv na memoria uma vez ao iniciar.
 import os
 import re
 import glob
+import random
 from collections import defaultdict, Counter
 
 import pandas as pd
@@ -20,14 +21,16 @@ from flask import Flask, jsonify, send_file, Response, request
 
 import rotulador_llm
 
-CLUSTERS = "clusters_empresas.csv"
-GRAFO = "grafo_empresas.csv"
+CLUSTERS = "output/clusters_empresas.csv"
+GRAFO = "output/grafo_empresas.csv"
 MAX_NODES = 1500  # so ~36 clusters (de 626k) passam disso; o resto renderiza inteiro.
                   # Acima disso o navegador fica lento (e vira hairball ilegivel).
 ADDR_CAP = 20     # endereco com MAIS de N empresas (na amostra inteira) = escritorio
                   # de contabilidade / virtual; NAO valida sede comum (cap tipo-hub).
 BLOB_AVISO = 300  # grupos acima disso podem ser "blobs" (sub-grupos fundidos);
                   # o rotulo da IA pode misturar grupos -> avisamos no painel.
+CONTATO_CAP = 20  # telefone/e-mail em mais que isso = contato de serviço/contador;
+                  # nao valida como contato comum (mesma logica do cap de endereco).
 REFINAR_ACIMA = 300  # grupos maiores que isso sao REFINADOS localmente (re-Louvain
                      # no subgrafo) p/ revelar o sub-grupo real do CNPJ buscado.
 RES_LOCAL = 1.0      # resolucao DEFAULT do refino local. Ajustavel por ?res= e pelo
@@ -75,7 +78,7 @@ def carregar_info():
     """Carrega empresas_info.csv (razao, natureza, capital, porte) se existir."""
     info = {}
     try:
-        di = pd.read_csv("empresas_info.csv", sep=";", dtype=str,
+        di = pd.read_csv("output/empresas_info.csv", sep=";", dtype=str,
                          keep_default_na=False)
     except FileNotFoundError:
         print("AVISO: empresas_info.csv ausente -> rótulos só com CNPJ. "
@@ -97,31 +100,39 @@ INFO = carregar_info()
 
 
 def carregar_estab():
-    """Carrega estabelecimentos_info.csv e conta a frequência nacional de cada
-    endereço (para distinguir sede real de escritório-serviço)."""
+    """Carrega estabelecimentos_info.csv: info por empresa + frequência nacional de
+    endereço e de contato (tel/e-mail), para distinguir real de serviço."""
     info = {}
     addr_global = Counter()
+    tel, email = {}, {}
+    contato_global = Counter()
     try:
-        di = pd.read_csv("estabelecimentos_info.csv", sep=";", dtype=str,
+        di = pd.read_csv("output/estabelecimentos_info.csv", sep=";", dtype=str,
                          keep_default_na=False)
     except FileNotFoundError:
         print("AVISO: estabelecimentos_info.csv ausente -> sem CNAE/endereço. "
               "Rode enriquecer_estabelecimentos.py.", flush=True)
-        return info, addr_global
-    for b, fant, cnae, cnae_nome, endereco, addr in zip(
+        return info, addr_global, tel, email, contato_global
+    tem_contato = "telefone" in di.columns   # compatível com o arquivo antigo
+    tels = di["telefone"] if tem_contato else [""] * len(di)
+    emails = di["email"] if tem_contato else [""] * len(di)
+    for b, fant, cnae, cnae_nome, endereco, addr, t, e in zip(
             di["basico"], di["fantasia"], di["cnae"], di["cnae_nome"],
-            di["endereco"], di["addr_key"]):
+            di["endereco"], di["addr_key"], tels, emails):
         info[b] = (fant, cnae_nome, endereco, addr)
         if addr:
             addr_global[addr] += 1
+        if t and len(t) >= 8:
+            k = "T:" + t; tel[b] = k; contato_global[k] += 1
+        if e and "@" in e:
+            k = "M:" + e; email[b] = k; contato_global[k] += 1
     servico = sum(1 for v in addr_global.values() if v > ADDR_CAP)
-    print(f"ESTAB: {len(info):,} empresas com CNAE/endereço. "
-          f"{servico:,} endereços-serviço (> {ADDR_CAP} empresas) serão ignorados "
-          f"na validação.", flush=True)
-    return info, addr_global
+    print(f"ESTAB: {len(info):,} empresas. {servico:,} endereços-serviço (> {ADDR_CAP}). "
+          f"Contato em {len(tel):,} tel / {len(email):,} e-mail.", flush=True)
+    return info, addr_global, tel, email, contato_global
 
 
-ESTAB, ADDR_GLOBAL = carregar_estab()
+ESTAB, ADDR_GLOBAL, TEL, EMAIL, CONTATO_GLOBAL = carregar_estab()
 
 # cor por tipo de empresa (holding/S.A. costumam ser as controladoras)
 CORES = {
@@ -162,10 +173,25 @@ def _subcomunidades(cluster, res):
     if arestas:
         g = ig.Graph.TupleList(((a, b, w) for a, b, w in arestas),
                                weights=True, directed=False)
+        # determinístico e de qualidade: roda N vezes com sementes fixas e fica com a
+        # partição de MAIOR modularidade (melhor separação — não vicia num exemplo).
         try:
-            part = g.community_multilevel(weights=g.es["weight"], resolution=res)
-        except TypeError:
-            part = g.community_multilevel(weights=g.es["weight"])
+            ig.set_random_number_generator(random)
+        except Exception:
+            pass
+        part, melhor_q = None, -1.0
+        for semente in range(10):
+            random.seed(semente)
+            try:
+                p = g.community_multilevel(weights=g.es["weight"], resolution=res)
+            except TypeError:
+                p = g.community_multilevel(weights=g.es["weight"])
+            try:
+                q = g.modularity(p.membership, weights=g.es["weight"], resolution=res)
+            except TypeError:
+                q = g.modularity(p.membership, weights=g.es["weight"])
+            if q > melhor_q:
+                melhor_q, part = q, p
         m = {g.vs[v]["name"]: c for c, comp in enumerate(part) for v in comp}
     _refino_cache[chave] = m
     return m
@@ -229,6 +255,14 @@ def group(cnpj):
         est = ESTAB.get(e[2:])
         if est and est[3] and ADDR_GLOBAL.get(est[3], 0) <= ADDR_CAP:
             addr_count[est[3]] += 1
+    # VALIDAÇÃO POR CONTATO: tel/e-mail compartilhado (excluindo contatos-serviço)
+    contato_count = Counter()
+    for e in sel:
+        b = e[2:]
+        for k in (TEL.get(b), EMAIL.get(b)):
+            if k and CONTATO_GLOBAL.get(k, 0) <= CONTATO_CAP:
+                contato_count[k] += 1
+    contatos_compart = {k for k, v in contato_count.items() if v >= 2}
     setores = Counter()
 
     nodes = []
@@ -274,11 +308,14 @@ def group(cnpj):
             else:
                 mark = ""
             title += f"Endereço: {endereco}{mark}<br>"
+        contato_ok = (TEL.get(b) in contatos_compart) or (EMAIL.get(b) in contatos_compart)
+        if contato_ok:
+            title += "📞 <b>telefone/e-mail compartilhado com outra do grupo</b><br>"
         title += f"CNPJ base {b} &nbsp;·&nbsp; grau ponderado {wd:.2f}"
 
         nodes.append({"id": e, "label": label, "value": wd, "title": title,
                       "color": dict(CORES[cat]), "tipo": cat,
-                      "colocated": colocated})
+                      "colocated": colocated, "contato": contato_ok})
 
     edges = [{"from": a, "to": b, "value": w, "title": f"peso {w:.2f}"}
              for (a, b, w) in CLUSTER_EDGES[c] if a in selset and b in selset]
@@ -287,10 +324,12 @@ def group(cnpj):
     n_shared_addr = len(compart)            # quantos endereços distintos são compartilhados
     max_addr = max(compart.values()) if compart else 0   # maior sede única
     top_setor = setores.most_common(1)[0][0] if setores else ""
+    n_contato = sum(1 for n in nodes if n.get("contato"))
     return jsonify(found=True, query=chave, cluster=c, size=tamanho,
                    shown=len(sel), note=nota, nodes=nodes, edges=edges,
                    colocated=n_colo, shared_addr=n_shared_addr, max_addr=max_addr,
-                   setor=top_setor, refinado=refinado, original=tam_orig)
+                   contato=n_contato, setor=top_setor, refinado=refinado,
+                   original=tam_orig)
 
 
 @app.route("/label/<cnpj>")
@@ -424,6 +463,7 @@ PAGINA = r"""<!DOCTYPE html>
     var extra = '';
     if(d.colocated) extra += ' · 📍 ' + d.colocated + ' empresas em ' + d.shared_addr +
                              ' endereços compartilhados (maior sede: ' + d.max_addr + ')';
+    if(d.contato) extra += ' · 📞 ' + d.contato + ' com contato compartilhado';
     if(d.setor) extra += ' · setor: ' + d.setor;
     msg.textContent = 'Grupo ' + d.cluster + ' — ' + d.size +
                       ' empresas' + (d.note ? ' · ' + d.note : '') + extra;

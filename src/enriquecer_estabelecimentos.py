@@ -30,6 +30,7 @@ SAIDA = "estabelecimentos_info.csv"
 # Colunas do Estabelecimentos (sem cabecalho)
 C_BASICO, C_MATRIZ, C_FANTASIA, C_CNAE = 0, 3, 4, 11
 C_TIPOLOG, C_LOG, C_NUM, C_COMP, C_BAIRRO, C_CEP, C_UF, C_MUN = 13, 14, 15, 16, 17, 18, 19, 20
+C_DDD1, C_TEL1, C_EMAIL = 21, 22, 27   # telefone e e-mail (validação por contato comum)
 
 
 def digitos(s):
@@ -73,19 +74,22 @@ def main():
                 if r[C_BAIRRO]:
                     endereco += f" - {r[C_BAIRRO]}"
                 endereco += f", {mun_nome.get(r[C_MUN], r[C_MUN])}/{r[C_UF]}"
+                tel = digitos(r[C_DDD1] + r[C_TEL1])
+                email = r[C_EMAIL].strip().lower()
                 rec[b] = {"fantasia": r[C_FANTASIA], "cnae": r[C_CNAE],
                           "cnae_nome": cnae_nome.get(r[C_CNAE], r[C_CNAE]),
                           "endereco": endereco, "addr_key": addr_key,
-                          "matriz": matriz}
+                          "telefone": tel, "email": email, "matriz": matriz}
             n += len(ch)
         print(f"  {os.path.basename(arq)}: {len(rec):,} empresas encontradas", flush=True)
 
     with open(SAIDA, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["basico", "fantasia", "cnae", "cnae_nome", "endereco", "addr_key"])
+        w.writerow(["basico", "fantasia", "cnae", "cnae_nome", "endereco",
+                    "addr_key", "telefone", "email"])
         for b, d in rec.items():
             w.writerow([b, d["fantasia"], d["cnae"], d["cnae_nome"],
-                        d["endereco"], d["addr_key"]])
+                        d["endereco"], d["addr_key"], d["telefone"], d["email"]])
 
     cobertura = 100 * len(rec) / max(len(alvo), 1)
     print(f"PRONTO: {len(rec):,} empresas em {SAIDA} ({cobertura:.1f}% das "
