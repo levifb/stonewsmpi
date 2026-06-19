@@ -251,17 +251,22 @@ def group(cnpj):
     # VALIDAÇÃO POR ENDEREÇO: conta endereços presentes em >=2 empresas do grupo,
     # IGNORANDO endereços-serviço (escritório de contador/virtual, muito populosos).
     addr_count = Counter()
+    endereco_empresas = defaultdict(list)  # addr_key -> [basicos compartilhadores]
     for e in sel:
-        est = ESTAB.get(e[2:])
+        b = e[2:]
+        est = ESTAB.get(b)
         if est and est[3] and ADDR_GLOBAL.get(est[3], 0) <= ADDR_CAP:
             addr_count[est[3]] += 1
+            endereco_empresas[est[3]].append(b)
     # VALIDAÇÃO POR CONTATO: tel/e-mail compartilhado (excluindo contatos-serviço)
     contato_count = Counter()
+    contato_empresas = defaultdict(list)   # contato_key -> [basicos compartilhadores]
     for e in sel:
         b = e[2:]
         for k in (TEL.get(b), EMAIL.get(b)):
             if k and CONTATO_GLOBAL.get(k, 0) <= CONTATO_CAP:
                 contato_count[k] += 1
+                contato_empresas[k].append(b)
     contatos_compart = {k for k, v in contato_count.items() if v >= 2}
     setores = Counter()
 
@@ -301,16 +306,34 @@ def group(cnpj):
         title += extra
         if endereco:
             if colocated:
-                mark = " &nbsp;📍 <b>mesma sede de outra do grupo</b>"
+                title += f"Endereço: {endereco} &nbsp;📍 <b>mesma sede</b><br>"
+                comp = [bb for bb in endereco_empresas[addr] if bb != b]
+                for bb in comp[:15]:
+                    inf = INFO.get(bb)
+                    title += f"&nbsp;&nbsp;&nbsp;&nbsp;↪ {(inf[0] if inf else bb)[:46]}<br>"
+                if len(comp) > 15:
+                    title += f"&nbsp;&nbsp;&nbsp;&nbsp;… e mais {len(comp) - 15}<br>"
             elif servico:
-                mark = (f" <span style='color:#9aa4b0'>(endereço de serviço/"
-                        f"contábil — {ADDR_GLOBAL.get(addr, 0)} empresas)</span>")
+                title += (f"Endereço: {endereco} <span style='color:#9aa4b0'>(serviço/"
+                          f"contador — {ADDR_GLOBAL.get(addr, 0)} empresas nacionais)"
+                          f"</span><br>")
             else:
-                mark = ""
-            title += f"Endereço: {endereco}{mark}<br>"
+                title += f"Endereço: {endereco}<br>"
         contato_ok = (TEL.get(b) in contatos_compart) or (EMAIL.get(b) in contatos_compart)
         if contato_ok:
-            title += "📞 <b>telefone/e-mail compartilhado com outra do grupo</b><br>"
+            title += "📞 <b>contato (tel/e-mail) compartilhado</b><br>"
+            vistos, comp = set(), []
+            for kk in (TEL.get(b), EMAIL.get(b)):
+                if kk in contatos_compart:
+                    for bb in contato_empresas[kk]:
+                        if bb != b and bb not in vistos:
+                            vistos.add(bb)
+                            comp.append(bb)
+            for bb in comp[:15]:
+                inf = INFO.get(bb)
+                title += f"&nbsp;&nbsp;&nbsp;&nbsp;↪ {(inf[0] if inf else bb)[:46]}<br>"
+            if len(comp) > 15:
+                title += f"&nbsp;&nbsp;&nbsp;&nbsp;… e mais {len(comp) - 15}<br>"
         title += f"CNPJ base {b} &nbsp;·&nbsp; grau ponderado {wd:.2f}"
 
         nodes.append({"id": e, "label": label, "value": wd, "title": title,

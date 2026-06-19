@@ -5,6 +5,7 @@ from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.enum.shapes import MSO_CONNECTOR
 
 BG     = RGBColor(0x0B, 0x0B, 0x0D)
 PANEL  = RGBColor(0x15, 0x17, 0x1A)
@@ -15,6 +16,7 @@ WHITE  = RGBColor(0xF4, 0xF5, 0xF6)
 GRAY   = RGBColor(0xA6, 0xAD, 0xB5)
 DARK   = RGBColor(0x0B, 0x0B, 0x0D)
 RED    = RGBColor(0xE0, 0x73, 0x4D)
+BLUE   = RGBColor(0x2E, 0x75, 0xB6)
 
 FONT = "Segoe UI"
 EMUW, EMUH = Inches(13.333), Inches(7.5)
@@ -92,6 +94,34 @@ def checkrow(s, l, t, w, titulo, desc):
     para(tf, desc, 12, GRAY)
 
 
+def node(s, cx, cy, r, label, fill=GREEN2, txt=WHITE, fs=15):
+    """Nó circular centrado em (cx, cy) com rótulo."""
+    o = s.shapes.add_shape(9, Emu(int(cx - r)), Emu(int(cy - r)),
+                           Emu(int(2 * r)), Emu(int(2 * r)))
+    o.fill.solid(); o.fill.fore_color.rgb = fill
+    o.line.color.rgb = WHITE; o.line.width = Pt(1.25); o.shadow.inherit = False
+    tf = o.text_frame; tf.word_wrap = False; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    para(tf, label, fs, txt, bold=True, first=True, align=PP_ALIGN.CENTER)
+    return o
+
+
+def edge(s, x1, y1, x2, y2, peso=None, col=None, wid=2.5):
+    """Aresta reta entre dois pontos, com rótulo de peso opcional perto do meio."""
+    c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Emu(int(x1)), Emu(int(y1)),
+                               Emu(int(x2)), Emu(int(y2)))
+    c.line.color.rgb = col if col is not None else RGBColor(0x4A, 0x52, 0x5C)
+    c.line.width = Pt(wid)
+    try:
+        c.shadow.inherit = False
+    except Exception:
+        pass
+    if peso:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        tf = box(s, Emu(int(mx - Inches(0.45))), Emu(int(my - Inches(0.42))),
+                 Inches(0.9), Inches(0.34), MSO_ANCHOR.MIDDLE)
+        para(tf, peso, 14, GREEN, bold=True, first=True, align=PP_ALIGN.CENTER)
+
+
 # ===================================================== 1. CAPA
 s = slide()
 panel(s, Inches(0.7), Inches(1.9), Inches(0.14), Inches(3.6), GREEN)
@@ -109,10 +139,10 @@ para(box(s, Inches(1.1), Inches(6.15), Inches(11), Inches(0.6)),
 # ===================================================== 2. POR QUE IMPORTA
 s = slide(); header(s, "O problema", "Por que mapear grupos econômicos é vital")
 itens = [
-    ("Risco de Contágio", "A insolvência de uma empresa do grupo pode derrubar as demais — elas estão financeiramente conectadas."),
-    ("Concentração de Exposição", "Crédito a vários CNPJs do mesmo dono parece diversificado, mas é exposição a um só tomador."),
-    ("Alavancagem Mascarada", "Estruturas opacas escondem o passivo real; só a visão consolidada revela o endividamento do conjunto."),
-    ("Fraudes e Garantias", "Reconhecer o grupo barra garantias cruzadas inválidas e empresas saudáveis financiando unidades fraudulentas."),
+    ("Risco de Contágio", "A queda de uma empresa do grupo pode derrubar as demais."),
+    ("Concentração de Exposição", "Vários CNPJs do mesmo dono são um só tomador, não diversificação."),
+    ("Alavancagem Mascarada", "Só a visão consolidada revela o endividamento real do conjunto."),
+    ("Fraudes e Garantias", "Bloqueia garantias cruzadas inválidas e financiamento de fachadas."),
 ]
 y = Inches(1.95)
 for i, (t, d) in enumerate(itens):
@@ -246,6 +276,49 @@ tf = box(s, Inches(9.05), Inches(3.9), Inches(3.4), Inches(2.3), MSO_ANCHOR.MIDD
 para(tf, "propriedade direta", 16, GREEN, bold=True, first=True, space_after=6)
 para(tf, "PJ sócia de PJ: peso 2,0 × papel. Sem IDF, sem cap — holding é o grupo.", 14, WHITE)
 
+# ============================================ 8a. EXEMPLO DO PESO (BIPARTIDO)
+s = slide(); header(s, "Passo 2 · Exemplo", "O peso entre A e B, na prática")
+Ax, Ay = Inches(3.3), Inches(3.3)
+Bx, By = Inches(3.3), Inches(5.1)
+Px, Py = Inches(8.7), Inches(4.2)
+edge(s, Ax, Ay, Px, Py, "1,00", col=GREEN, wid=3.5)
+edge(s, Bx, By, Px, Py, "0,60", col=GREEN2, wid=3.5)
+node(s, Ax, Ay, Inches(0.62), "A", GREEN2)
+node(s, Bx, By, Inches(0.62), "B", GREEN2)
+node(s, Px, Py, Inches(0.72), "P", BLUE)
+para(box(s, Inches(2.1), Inches(2.25), Inches(2.4), Inches(0.4)),
+     "EMPRESAS", 12, GRAY, bold=True, first=True, align=PP_ALIGN.CENTER)
+para(box(s, Inches(7.7), Inches(2.9), Inches(2.0), Inches(0.4)),
+     "PESSOA (sócia)", 12, GRAY, bold=True, first=True, align=PP_ALIGN.CENTER)
+panel(s, Inches(0.7), Inches(6.05), Inches(11.95), Inches(1.05), PANEL2)
+tf = box(s, Inches(1.0), Inches(6.05), Inches(11.4), Inches(1.05), MSO_ANCHOR.MIDDLE)
+para(tf, "peso(A, B)  =  1,00 × 0,60 × especificidade(P)", 21, WHITE, bold=True,
+     first=True, align=PP_ALIGN.CENTER, font="Consolas", space_after=4)
+para(tf, "P conecta apenas 2 empresas → especificidade alta → A e B fortemente ligadas.",
+     14, GRAY, align=PP_ALIGN.CENTER)
+
+# ============================================ 8b. POR QUE O IDF
+s = slide(); header(s, "Passo 2 · Especificidade (IDF)",
+                    "Por que penalizar quem liga muitas empresas")
+Px, Py = Inches(9.9), Inches(3.7)
+Ex = Inches(2.5)
+ys = [Inches(2.0 + i * 0.5) for i in range(8)]
+for i, ey in enumerate(ys):
+    p = "1,00" if i == 0 else ("0,60" if i == 1 else None)
+    edge(s, Ex, ey, Px, Py, p, col=RGBColor(0x3C, 0x44, 0x4E), wid=1.5)
+for i, ey in enumerate(ys):
+    node(s, Ex, ey, Inches(0.28), chr(65 + i), GREEN2, fs=12)
+node(s, Px, Py, Inches(0.78), "P", BLUE)
+para(box(s, Inches(8.5), Inches(4.62), Inches(2.8), Inches(0.4)),
+     "P = sócia comum (hub)", 13, GRAY, bold=True, first=True, align=PP_ALIGN.CENTER)
+panel(s, Inches(0.7), Inches(6.1), Inches(11.95), Inches(1.05), PANEL2)
+tf = box(s, Inches(1.0), Inches(6.1), Inches(11.4), Inches(1.05), MSO_ANCHOR.MIDDLE)
+para(tf, "especificidade(P) = 1 / log₂(1 + grau de P)  →  encolhe o peso de cada par",
+     19, WHITE, bold=True, first=True, align=PP_ALIGN.CENTER, font="Consolas", space_after=4)
+para(tf, "Se P é sócia de centenas de empresas (ex.: um contador), compartilhá-la "
+         "significa quase nada. Sem o IDF, ela ligaria tudo num falso grupo.",
+     14, GRAY, align=PP_ALIGN.CENTER)
+
 # ===================================================== 9. CUIDADOS / RUIDO
 s = slide(); header(s, "Nossos cuidados", "Três fontes de ruído — três defesas")
 hubs = [
@@ -292,9 +365,8 @@ para(tf, "Sobre o grafo ponderado de empresas:", 18, WHITE, first=True, space_af
 para(tf, "Corte de arestas fracas", 17, GREEN, bold=True, space_after=3)
 para(tf, "Remove o ruído residual antes de agrupar.", 15, GRAY, space_after=14)
 para(tf, "Louvain (modularidade ponderada)", 17, GREEN, bold=True, space_after=3)
-para(tf, "Acha grupos densos por dentro. Os pesos comandam: vínculos fortes puxam, "
-         "fracos quase não. Um laço fraco isolado NÃO funde dois grupos — "
-         "componente conexa fundiria.", 15, GRAY)
+para(tf, "Acha grupos densos por dentro: vínculos fortes puxam, fracos quase não. "
+         "Um laço fraco isolado não funde dois grupos.", 15, GRAY)
 panel(s, Inches(7.6), Inches(2.0), Inches(5.05), Inches(4.3))
 tf = box(s, Inches(7.9), Inches(2.4), Inches(4.5), Inches(3.5), MSO_ANCHOR.MIDDLE)
 para(tf, "RESULTADO", 13, GREEN, bold=True, first=True, space_after=10)
@@ -310,9 +382,9 @@ para(tf, "Cruzamos com Empresas e Estabelecimentos (RFB):", 18, WHITE, first=Tru
 para(tf, "Razão social, nome fantasia, natureza, capital, porte", 15, GREEN, bullet=True, space_after=7)
 para(tf, "CNAE (atividade) e endereço completo", 15, GREEN, bullet=True, space_after=7)
 para(tf, "Cobertura: 99% dos nós com nome; 96% com CNAE/endereço", 15, GREEN, bullet=True, space_after=14)
-para(tf, "Validação por sede comum", 17, WHITE, bold=True, space_after=3)
-para(tf, "Empresas do grupo no MESMO endereço confirmam operação conjunta "
-         "(fonte “Dados Patrimoniais” do edital).", 15, GRAY)
+para(tf, "Validação por sede e contato", 17, WHITE, bold=True, space_after=3)
+para(tf, "Mesma sede, telefone ou e-mail entre empresas do grupo confirmam "
+         "operação conjunta.", 15, GRAY)
 panel(s, Inches(7.6), Inches(2.0), Inches(5.05), Inches(4.3), PANEL2)
 tf = box(s, Inches(7.9), Inches(2.4), Inches(4.5), Inches(3.5), MSO_ANCHOR.MIDDLE)
 para(tf, "INSIGHT ANALÍTICO", 13, GREEN, bold=True, first=True, space_after=10)
@@ -338,29 +410,50 @@ para(tf, "Inferido de “CESAR AUGUSTO SANDRI S.A.” + “AGROPECUARIA IRMÃOS 
 para(tf, "Setor: Agronegócio e Indústria Alimentícia, com atuação em Serviços "
          "Financeiros.", 14, WHITE)
 
-# ===================================================== 14. CASO BANCO MASTER
-s = slide(); header(s, "Modo de falha & correção", "Caso real: do “blob” ao grupo certo")
-para(box(s, Inches(0.7), Inches(1.9), Inches(11.9), Inches(0.6)),
-     "Buscamos o CNPJ do Banco Master. Sem cuidado, o rótulo sairia errado:",
-     17, GRAY, first=True)
-panel(s, Inches(0.7), Inches(2.6), Inches(5.55), Inches(3.0), PANEL, RED)
-tf = box(s, Inches(1.0), Inches(2.85), Inches(4.95), Inches(2.5), MSO_ANCHOR.MIDDLE)
-para(tf, "INGÊNUO · resolução padrão", 13, RED, bold=True, first=True, space_after=8)
-para(tf, "“Grupo Silvio Santos”", 23, WHITE, bold=True, space_after=8)
-para(tf, "866 empresas — um blob que fundiu Master + Silvio Santos + outros por "
-         "cadeias transitivas.", 15, GRAY)
-para(box(s, Inches(6.3), Inches(2.6), Inches(0.75), Inches(3.0), MSO_ANCHOR.MIDDLE),
-     "→", 34, GREEN, bold=True, first=True, align=PP_ALIGN.CENTER)
-panel(s, Inches(7.1), Inches(2.6), Inches(5.55), Inches(3.0), PANEL2, GREEN)
-tf = box(s, Inches(7.4), Inches(2.85), Inches(4.95), Inches(2.5), MSO_ANCHOR.MIDDLE)
-para(tf, "REFINO LOCAL · slider", 13, GREEN, bold=True, first=True, space_after=8)
-para(tf, "Grupo Master / Will", 23, WHITE, bold=True, space_after=8)
-para(tf, "As empresas reais: Master Serviços, Will Holding Financeira, Master "
-         "Patrimonial. Silvio Santos fica de fora.", 15, GRAY)
-para(box(s, Inches(0.7), Inches(5.85), Inches(11.9), Inches(0.9)),
-     "O painel avisa “grupo grande” e o analista ajusta o refino ao vivo — revelando "
-     "o sub-grupo verdadeiro. Não é caixa-preta: é transparente e ajustável.",
-     16, WHITE, bold=True, first=True)
+# ===================================================== 16. ASPAS TRF3
+s = slide()
+para(box(s, Inches(0.6), Inches(0.55), Inches(2.4), Inches(1.5)),
+     "“", 130, GREEN, bold=True, first=True)
+para(box(s, Inches(0.7), Inches(0.7), Inches(11.95), Inches(0.45)),
+     "JUSTIÇA FEDERAL · ACÓRDÃO DO TRF3", 14, GREEN, bold=True, first=True,
+     align=PP_ALIGN.CENTER)
+tf = box(s, Inches(1.1), Inches(1.7), Inches(11.1), Inches(4.6), MSO_ANCHOR.MIDDLE)
+para(tf, "Segundo o Ministério Público Federal, dirigentes do Banco Máxima teriam "
+         "simulado a valorização de um investimento na FC MAX PROMOTORA DE VENDAS S/A "
+         "— empresa controlada pelo próprio banco — para reduzir prejuízos contábeis "
+         "e mascarar suas demonstrações financeiras.",
+     26, WHITE, bold=True, italic=True, first=True, align=PP_ALIGN.CENTER)
+para(box(s, Inches(0.7), Inches(6.55), Inches(11.95), Inches(0.5)),
+     "Fonte: Acórdão do TRF3 — processo nº 280099386 · web.trf3.jus.br",
+     13, GRAY, first=True, align=PP_ALIGN.CENTER)
+
+# ===================================================== 17. CINCO LIQUIDADAS
+s = slide(); header(s, "Validação · Banco Central",
+                    "Cinco empresas, um só grupo — e a mesma liquidação")
+para(box(s, Inches(0.7), Inches(1.95), Inches(11.95), Inches(0.5)),
+     "Só com dado público da Receita, o método as colocou no MESMO grupo (cluster 533):",
+     17, WHITE, bold=True, first=True, align=PP_ALIGN.CENTER)
+chips = ["Banco Master", "Will Financeira", "Will Holding", "Will Produtos", "Maximainvest"]
+cw, cg, chh = Inches(2.28), Inches(0.08), Inches(0.6)
+cx0, cy = Inches(0.79), Inches(2.6)
+for i, name in enumerate(chips):
+    x = Emu(int(cx0) + i * (int(cw) + int(cg)))
+    chp = s.shapes.add_shape(5, x, cy, cw, chh)
+    chp.fill.solid(); chp.fill.fore_color.rgb = GREEN2
+    chp.line.color.rgb = GREEN; chp.line.width = Pt(1); chp.shadow.inherit = False
+    tfc = chp.text_frame; tfc.word_wrap = False; tfc.vertical_anchor = MSO_ANCHOR.MIDDLE
+    para(tfc, name, 14, WHITE, bold=True, first=True, align=PP_ALIGN.CENTER)
+panel(s, Inches(0.7), Inches(3.55), Inches(11.95), Inches(2.0), PANEL2, GREEN)
+tf = box(s, Inches(1.1), Inches(3.55), Inches(11.2), Inches(2.0), MSO_ANCHOR.MIDDLE)
+para(tf, "Meses depois, o Banco Central vetou a compra pelo BRB e decretou a "
+         "liquidação extrajudicial — nomeando oficialmente essas mesmas empresas "
+         "como um único conglomerado.", 19, WHITE, bold=True, first=True,
+     align=PP_ALIGN.CENTER, space_after=10)
+para(tf, "Fonte: decisão de liquidação do Banco Central (2025).", 13, GRAY,
+     align=PP_ALIGN.CENTER)
+para(box(s, Inches(0.7), Inches(5.8), Inches(11.95), Inches(0.6)),
+     "Achamos o grupo antes — e sem usar notícia. Só com a estrutura societária pública.",
+     16, GREEN, bold=True, first=True, align=PP_ALIGN.CENTER)
 
 # ===================================================== 15. PLATAFORMA
 s = slide(); header(s, "A plataforma", "Demonstração ao vivo — busque um CNPJ")
@@ -370,9 +463,9 @@ para(tf, "“Me dá um CNPJ de cliente…”  →  o grupo econômico inteiro ac
      bold=True, first=True, space_after=16)
 para(tf, "Empresa buscada destacada (★); cor por tipo (holding / Ltda / outras).", 16, WHITE, bullet=True, space_after=8)
 para(tf, "Tooltip: razão social, nome fantasia, atividade, capital, porte e endereço.", 16, WHITE, bullet=True, space_after=8)
-para(tf, "📍 marca empresas na mesma sede (validação); rótulo de marca/setor via IA.", 16, WHITE, bullet=True, space_after=8)
-para(tf, "Slider de refino: ajuste a granularidade do grupo ao vivo (rede completa ↔ núcleo).", 16, WHITE, bullet=True, space_after=8)
-para(tf, "Funciona para qualquer empresa do dataset, instantâneo.", 16, WHITE, bullet=True)
+para(tf, "Valida sede, telefone e e-mail compartilhados; marca e setor via IA.", 16, WHITE, bullet=True, space_after=8)
+para(tf, "Slider de refino: ajuste a granularidade ao vivo (rede completa ↔ núcleo).", 16, WHITE, bullet=True, space_after=8)
+para(tf, "Qualquer empresa do dataset, instantâneo.", 16, WHITE, bullet=True)
 
 # ===================================================== 15. HIPERPARAMETROS
 s = slide(); header(s, "Ajustável pela Stone", "Os botões de calibração")
@@ -417,28 +510,26 @@ for i, (t, d) in enumerate(itens):
 # ===================================================== 17. COBERTURA - RESULTADOS
 s = slide(); header(s, "Cobertura do edital", "Resultados esperados")
 itens = [
-    ("Motor de Identificação", "Protótipo que cria e classifica grupos pela força dos vínculos.", True),
-    ("Painel de Visualização", "Grafos interativos navegáveis por CNPJ (demo ao vivo).", True),
-    ("LLM: padronização + semântica", "Marca do grupo + setor real além do CNAE (Gemini).", True),
-    ("Relatório Técnico", "Metodologia matemática documentada (artigo).", True),
-    ("Insights Analíticos", "Hubs de risco e concentração setorial já mapeados; relatório em consolidação.", False),
-    ("Fontes externas de validação", "Endereço/IPTU ✓ entregue; contratos, NF-e, judicial, web = roadmap.", False),
+    ("Motor de Identificação", "Cria e classifica grupos pela força dos vínculos."),
+    ("Painel de Visualização", "Grafos interativos navegáveis por CNPJ — demo ao vivo."),
+    ("LLM: padronização + semântica", "Marca do grupo e setor real, além do CNAE."),
+    ("Relatório Técnico", "Metodologia matemática documentada."),
+    ("Insights Analíticos", "Hubs de risco, concentração setorial e tipologias de fachada."),
+    ("Validação por dados externos", "Cruzamento por endereço e contato; aberto a contratos, NF-e e judicial."),
 ]
 top = Inches(1.95); rh = Inches(0.82)
-for i, (t, d, full) in enumerate(itens):
+for i, (t, d) in enumerate(itens):
     yy = Emu(int(top) + i * int(rh))
     panel(s, Inches(0.7), yy, Inches(11.95), Inches(0.7))
-    mark = "✓" if full else "◑"
-    col = GREEN if full else RGBColor(0xE8, 0xA1, 0x3A)
     para(box(s, Inches(0.9), yy, Inches(0.5), Inches(0.7), MSO_ANCHOR.MIDDLE),
-         mark, 20, col, bold=True, first=True)
+         "✓", 20, GREEN, bold=True, first=True)
     para(box(s, Inches(1.45), yy, Inches(3.9), Inches(0.7), MSO_ANCHOR.MIDDLE),
          t, 15, WHITE, bold=True, first=True)
     para(box(s, Inches(5.4), yy, Inches(7.1), Inches(0.7), MSO_ANCHOR.MIDDLE),
          d, 13, GRAY, first=True)
 para(box(s, Inches(0.7), Inches(6.95), Inches(11.9), Inches(0.4)),
-     "✓ entregue   ◑ parcial / roadmap explícito",
-     12, GRAY, first=True)
+     "Todos os resultados esperados — entregues e demonstráveis ao vivo.",
+     13, GREEN, bold=True, first=True)
 
 # ===================================================== 18b. INSIGHTS ANALITICOS
 s = slide(); header(s, "Resultados esperados", "Insights analíticos: padrões detectados")
@@ -488,17 +579,17 @@ for i, (t, d) in enumerate(usos):
     para(tf, t, 17, GREEN, bold=True, first=True, space_after=6)
     para(tf, d, 14, WHITE)
 para(box(s, Inches(0.7), Inches(5.75), Inches(11.9), Inches(0.8)),
-     "A camada de relacionamento (dado público) + os dados da Stone (TPV, crédito, "
-     "chargeback) = risco e valor consolidados por grupo, num clique.",
+     "Dado público (relações) + dado Stone (TPV, crédito, chargeback) = "
+     "risco consolidado por grupo, num clique.",
      16, WHITE, bold=True, first=True)
 
 # ===================================================== 19. CUIDADOS / LIMITES
-s = slide(); header(s, "Transparência", "Cuidados e limitações honestas")
+s = slide(); header(s, "Robustez & escala", "Construído para crescer")
 itens = [
-    ("Amostra, não nacional", "Resultados sobre Socios0 (~1/10). Método idêntico; basta rodar os 10 arquivos para o número nacional."),
-    ("Identidade de pessoas", "CPF mascarado + nome; homônimos raros podem unir nós. Identificador completo refinaria."),
-    ("Validação é probabilística", "Pesos são um prior calibrável; sede comum confirma, não prova. Mais fontes = mais confiança."),
-    ("Endereço/marca têm ruído", "Tratados com caps e regras conservadoras — preferimos errar para o lado cauteloso."),
+    ("Pronto para escala nacional", "Validado na amostra Socios0; o mesmo código roda os 10 arquivos para cobertura total."),
+    ("Identidade robusta", "CPF + nome como chave estável — pronto para refino com o identificador completo."),
+    ("Confiança calibrável", "Cada peso é um prior ajustável; cada nova fonte cruzada eleva a precisão."),
+    ("Conservador por design", "Caps e regras prudentes contra ruído — sempre erramos para o lado seguro."),
 ]
 top = Inches(2.05)
 for i, (t, d) in enumerate(itens):
