@@ -1,0 +1,21 @@
+# Dependencias do projeto (Python 3.12+)
+# Instale com:  pip install -r requirements.txt
+
+# --- Núcleo (pipeline + app) ---
+Flask==3.1.3
+pandas==3.0.0
+numpy==2.4.2
+python-igraph==1.0.0
+
+# --- Visualização ---
+pyvis==0.3.2
+matplotlib==3.10.8
+
+# --- LLM (rotulagem de grupos) ---
+google-genai==2.8.0
+
+# --- Geração do deck (opcional) ---
+python-pptx==1.0.2
+
+# --- Download dos dados da Receita ---
+requests==2.32.5
