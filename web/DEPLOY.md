@@ -1,4 +1,18 @@
-# Publicar no Hugging Face Spaces (gratuito)
+# Publicar no Hugging Face Spaces
+
+> ⚠️ **ESTE DOCUMENTO ESTA DESATUALIZADO — nao siga ainda.**
+>
+> A premissa de que Docker Space e gratuito esta ERRADA. A API do HF responde
+> `402 Payment Required`:
+>
+> > *Static Spaces are free for everyone, but hosting Gradio and Docker Spaces on
+> > free cpu-basic requires a PRO subscription.*
+>
+> Ou seja: Docker Space exige PRO (US$ 9/mes). Só Static Spaces sao gratuitos.
+> A doc publica do HF nao menciona isso e a pagina de precos da a entender o
+> contrario — o 402 e a fonte real.
+>
+> Este arquivo sera reescrito assim que a hospedagem for decidida.
 
 O Space roda num container Docker. O plano gratuito (CPU basic) da 2 vCPU, 16 GB de
 RAM e 50 GB de disco — o app usa ~85 MB e o banco tem 438 MB, sobra folga.
