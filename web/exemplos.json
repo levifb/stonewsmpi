@@ -1,0 +1,27 @@
+[
+  {
+    "rotulo": "Grupo Silvio Santos",
+    "cnpj": "43350131",
+    "desc": "Silvio Santos Participacoes puxa SBT, SBC Sistema Brasileiro de Comunicacoes, Telesisan e o braco imobiliario — separados de um aglomerado de 866 empresas pelo refino local."
+  },
+  {
+    "rotulo": "Nomes diferentes, mesmo dono",
+    "cnpj": "55928014",
+    "desc": "Catagua Construtora + Castelli Empreendimentos + Jardim Primavera + Jardim Flamboyant + Jardim Ouro Fino. Razoes sociais sem nada em comum — busca por nome nunca acharia. O grafo societario acha."
+  },
+  {
+    "rotulo": "A holding escondida",
+    "cnpj": "14950590",
+    "desc": "Grupo Medshore (UTI movel). Repare no no laranja: L.H.T. Participacoes, a holding controladora, com nome que nao lembra nada do resto do grupo."
+  },
+  {
+    "rotulo": "Rede de socios",
+    "cnpj": "37609735",
+    "desc": "Radiologia veterinaria: Confella & Silva, Confella e Nunes, Confella/Oss e Toledo... sociedades cruzadas entre os mesmos profissionais. A IA identificou a marca real: Cedimvet."
+  },
+  {
+    "rotulo": "Um blob de 4.491 (use o refino)",
+    "cnpj": "48817601",
+    "desc": "Milhares de PJs medicas ligadas por socios e contadores em comum. Sozinho o Louvain funde tudo; arraste o slider de refino para separar os sub-grupos reais."
+  }
+]

@@ -12,6 +12,13 @@ estabelecimentos_info.csv
 
 # ---- cache do rotulador LLM (regeneravel) ----
 grupos_llm.json
+# ...MENOS o da versao web: contem os rotulos de IA ja pagos da vitrine e NAO e
+# regeneravel sem gastar cota da API. Esse vai versionado de proposito.
+!web/grupos_llm.json
+
+# ---- banco da versao web (438 MB, regeneravel com `python web/build_db.py`) ----
+web/grupos.db
+web/_space/
 
 # ---- lib JS vendorizado pelo pyvis (regeneravel) ----
 lib/
