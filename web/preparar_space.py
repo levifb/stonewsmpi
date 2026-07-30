@@ -69,6 +69,13 @@ def main():
         shutil.copytree(origem, os.path.join(DEST, nome))
         print(f"  + {nome + '/':<24}")
 
+    # lixo de execucao local nao vai pro Space
+    for raiz, pastas, _ in os.walk(DEST):
+        for p in list(pastas):
+            if p == "__pycache__":
+                shutil.rmtree(os.path.join(raiz, p), ignore_errors=True)
+                pastas.remove(p)
+
     # rede de seguranca: nenhuma chave pode ir junto
     for raiz, _, arquivos in os.walk(DEST):
         for a in arquivos:
@@ -84,7 +91,7 @@ def main():
 
     print(f"\nPRONTO: {DEST}")
     print(f"  {n:,} empresas · {g:,} grupos · {n_ex} exemplos na vitrine")
-    print(f"  {total:,.0f} MB no total (grupos.db vai por Git LFS)")
+    print(f"  {total:,.0f} MB no total (o Hub guarda o grupos.db como LFS)")
     print("\nProximo passo: veja as instrucoes em web/DEPLOY.md")
 
 
