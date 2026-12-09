@@ -10,6 +10,14 @@ clusters_empresas.csv
 empresas_info.csv
 estabelecimentos_info.csv
 
+# ---- avaliacao / modelo de arestas: grandes e regeneraveis ----
+pares_features.parquet
+pares_p_modelo*.parquet
+clusters_modelo*.csv
+# (versionados de proposito: output/pares_llm.jsonl e pares_rotulados.parquet sao
+# rotulos PAGOS do LLM, nao regeneraveis sem gastar cota; avaliacao*.md/json,
+# eval_agente.*, curva_operacao.json e revisao_humana.csv sao os resultados)
+
 # ---- cache do rotulador LLM (regeneravel) ----
 grupos_llm.json
 # ...MENOS o da versao web: contem os rotulos de IA ja pagos da vitrine e NAO e

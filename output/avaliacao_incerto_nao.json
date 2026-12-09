@@ -1,0 +1,201 @@
+{
+  "n_rotulados": 1750,
+  "n_incerto": 484,
+  "incerto_como": "nao",
+  "taxa_sim_reponderada": 0.532,
+  "aresta": {
+    "auc_peso_atual": 0.7564,
+    "auc_modelo": 0.8128,
+    "regra_atual": {
+      "precisao": 0.5968,
+      "recall": 0.8988,
+      "f1": 0.7173,
+      "acuracia": 0.6232
+    },
+    "modelo": {
+      "precisao": 0.7553,
+      "recall": 0.7482,
+      "f1": 0.7517,
+      "acuracia": 0.7371
+    }
+  },
+  "cluster": {
+    "componentes_conexas": {
+      "precisao": 0.532,
+      "recall": 1.0,
+      "f1": 0.6945,
+      "acuracia": 0.532
+    },
+    "regra_atual_louvain": {
+      "precisao": 0.5507,
+      "recall": 0.9734,
+      "f1": 0.7034,
+      "acuracia": 0.5634
+    },
+    "modelo_louvain": {
+      "precisao": 0.6175,
+      "recall": 0.8506,
+      "f1": 0.7155,
+      "acuracia": 0.6402
+    }
+  },
+  "cluster_dificeis": {
+    "n": 1250,
+    "componentes_conexas": {
+      "precisao": 0.4549,
+      "recall": 1.0,
+      "f1": 0.6253,
+      "acuracia": 0.4549
+    },
+    "regra_atual_louvain": {
+      "precisao": 0.4722,
+      "recall": 0.9669,
+      "f1": 0.6345,
+      "acuracia": 0.4933
+    },
+    "modelo_louvain": {
+      "precisao": 0.5268,
+      "recall": 0.7949,
+      "f1": 0.6337,
+      "acuracia": 0.5819
+    }
+  },
+  "significancia": {
+    "auc_aresta_modelo_menos_regra": {
+      "delta": 0.0564,
+      "ic95": [
+        0.0267,
+        0.0832
+      ]
+    },
+    "f1_cluster_modelo_menos_regra": {
+      "delta": 0.0121,
+      "ic95": [
+        -0.0108,
+        0.0373
+      ]
+    },
+    "f1_cluster_dificeis_modelo_menos_regra": {
+      "delta": -0.0008,
+      "ic95": [
+        -0.0301,
+        0.0301
+      ]
+    }
+  },
+  "por_estrato": [
+    {
+      "estrato": "aresta_forte",
+      "n": 250,
+      "taxa_sim": 0.948,
+      "acerto_regra_atual": 0.948,
+      "acerto_modelo": 0.948
+    },
+    {
+      "estrato": "aresta_fraca",
+      "n": 250,
+      "taxa_sim": 0.356,
+      "acerto_regra_atual": 0.356,
+      "acerto_modelo": 0.6
+    },
+    {
+      "estrato": "aresta_media",
+      "n": 250,
+      "taxa_sim": 0.64,
+      "acerto_regra_atual": 0.636,
+      "acerto_modelo": 0.656
+    },
+    {
+      "estrato": "cortado_fraco",
+      "n": 250,
+      "taxa_sim": 0.232,
+      "acerto_regra_atual": 0.336,
+      "acerto_modelo": 0.492
+    },
+    {
+      "estrato": "cortado_hub",
+      "n": 250,
+      "taxa_sim": 0.28,
+      "acerto_regra_atual": 0.452,
+      "acerto_modelo": 0.404
+    },
+    {
+      "estrato": "direta",
+      "n": 250,
+      "taxa_sim": 0.996,
+      "acerto_regra_atual": 0.98,
+      "acerto_modelo": 0.996
+    },
+    {
+      "estrato": "entre_grupos",
+      "n": 250,
+      "taxa_sim": 0.236,
+      "acerto_regra_atual": 0.688,
+      "acerto_modelo": 0.616
+    }
+  ],
+  "importancia": [
+    {
+      "feature": "peso_atual",
+      "queda_auc": 0.1709
+    },
+    {
+      "feature": "jaccard_nome",
+      "queda_auc": 0.0635
+    },
+    {
+      "feature": "log_razao_capital",
+      "queda_auc": 0.0629
+    },
+    {
+      "feature": "log_capital_min",
+      "queda_auc": 0.0612
+    },
+    {
+      "feature": "min_grau",
+      "queda_auc": 0.0316
+    },
+    {
+      "feature": "n_diretas",
+      "queda_auc": 0.0299
+    },
+    {
+      "feature": "mesmo_municipio",
+      "queda_auc": 0.026
+    },
+    {
+      "feature": "mesmo_endereco",
+      "queda_auc": 0.0187
+    },
+    {
+      "feature": "n_pessoas",
+      "queda_auc": 0.0177
+    },
+    {
+      "feature": "peso_pessoas",
+      "queda_auc": 0.0168
+    },
+    {
+      "feature": "max_grau",
+      "queda_auc": 0.0149
+    },
+    {
+      "feature": "mesma_divisao_cnae",
+      "queda_auc": 0.013
+    }
+  ],
+  "grafo": {
+    "atual": {
+      "arestas": 2329524,
+      "clusters": 625454,
+      "maior_cluster": 16371
+    },
+    "modelo": {
+      "arestas": 1478025,
+      "clusters": 534984,
+      "maior_cluster": 11298
+    },
+    "arestas_recuperadas": 94999,
+    "arestas_removidas": 946498
+  }
+}

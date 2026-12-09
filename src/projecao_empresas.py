@@ -21,6 +21,7 @@ Entrada : arestas.csv  (cnpj_basico ; socio_id ; qualificacao ; peso)
 Saida   : grafo_empresas.csv  (empresa_a ; empresa_b ; peso)
 """
 
+from caminhos import dados, out
 import csv
 import math
 from collections import defaultdict
@@ -29,9 +30,9 @@ import pandas as pd
 
 from pesos import w_papel
 
-ARQUIVO_ARESTAS = "arestas.csv"
-ARQUIVO_SOCIOS = "dados_brutos/socios.SOCIOCSV"
-GRAFO_EMPRESAS = "grafo_empresas.csv"
+ARQUIVO_ARESTAS = out("arestas.csv")
+ARQUIVO_SOCIOS = dados("socios.SOCIOCSV")
+GRAFO_EMPRESAS = out("grafo_empresas.csv")
 
 CHUNKSIZE = 500_000
 CAP_GRAU = 25

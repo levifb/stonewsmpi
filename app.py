@@ -19,7 +19,9 @@ import pyvis
 import igraph as ig
 from flask import Flask, jsonify, send_file, Response, request
 
-import rotulador_llm
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+import rotulador_llm  # noqa: E402
 
 CLUSTERS = "output/clusters_empresas.csv"
 GRAFO = "output/grafo_empresas.csv"

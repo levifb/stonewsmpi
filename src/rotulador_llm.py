@@ -15,9 +15,13 @@ ser testado sem custo. Basta definir a key depois que vira LLM de verdade.
 import os
 import re
 import json
+import time
 from collections import Counter
 
-CACHE_FILE = "grupos_llm.json"
+from caminhos import RAIZ, out
+
+CACHE_FILE = out("grupos_llm.json")
+PROMPT_VERSAO = "v2"   # muda quando o prompt/schema muda (vai junto no cache)
 MODELO = "gemini-2.5-flash"   # com cota no tier gratuito desta conta; ajustável
 MAX_EMPRESAS = 30
 
@@ -43,7 +47,7 @@ def _api_key():
         return k.strip()
     # fallback: arquivo local .gemini_key (gitignored), p/ não expor a chave
     try:
-        with open(".gemini_key", encoding="utf-8") as f:
+        with open(os.path.join(RAIZ, ".gemini_key"), encoding="utf-8") as f:
             return f.read().strip() or None
     except FileNotFoundError:
         return None
@@ -62,6 +66,7 @@ def _load_cache():
 
 def _save_cache():
     try:
+        os.makedirs(os.path.dirname(CACHE_FILE) or ".", exist_ok=True)
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(_cache, f, ensure_ascii=False)
     except Exception:
@@ -82,8 +87,12 @@ def _heuristica(empresas):
     for e in empresas:
         for t in set(_tokens(e.get("razao", "")) + _tokens(e.get("fantasia", ""))):
             cont[t] += 1
-    if cont and cont.most_common(1)[0][1] >= 2:
-        nome = cont.most_common(1)[0][0].title()
+    # empate: vence a palavra mais longa (mais distintiva), depois a ordem
+    # alfabetica. Sem isso a escolha dependia da ordem de um set, que muda a cada
+    # execucao do Python (PAO x DOURADO saia diferente de uma vez para outra)
+    melhor = min(cont.items(), key=lambda kv: (-kv[1], -len(kv[0]), kv[0])) if cont else None
+    if melhor and melhor[1] >= 2:
+        nome = melhor[0].title()
     else:
         nome = "(grupo diversificado — sem marca única)"
     setores = Counter(e.get("cnae_nome", "") for e in empresas if e.get("cnae_nome"))
@@ -103,34 +112,61 @@ def _prompt(empresas):
         "1) Identifique a MARCA ou nome comum do grupo (padronização). Se for um "
         "portfólio diversificado sem marca única, diga isso.\n"
         "2) Infira o SETOR real de atuação, indo além do CNAE estático.\n\n"
-        "Responda APENAS com JSON, sem texto extra:\n"
-        '{"nome_grupo": "...", "setor_real": "...", '
-        '"confianca": "alta|media|baixa", "justificativa": "..."}'
+        "3) Diga sua confiança (alta, media ou baixa) e justifique em 1-2 frases."
     )
 
 
-def _gemini(empresas):
-    """Rotulagem real via Google Gemini. Requer GEMINI_API_KEY/GOOGLE_API_KEY.
-    Tenta algumas vezes (erros 5xx do Gemini são transitórios)."""
-    import time
+# Saída estruturada: o Gemini é obrigado a devolver exatamente este JSON, então
+# não precisa mais caçar o objeto no texto com regex.
+_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "nome_grupo": {"type": "STRING"},
+        "setor_real": {"type": "STRING"},
+        "confianca": {"type": "STRING", "enum": ["alta", "media", "baixa"]},
+        "justificativa": {"type": "STRING"},
+    },
+    "required": ["nome_grupo", "setor_real", "confianca", "justificativa"],
+}
+
+
+def chamar_gemini_json(prompt, schema, modelo=MODELO, tentativas=3):
+    """Chamada genérica com saída estruturada. Devolve (dict, métricas), com
+    métricas = latencia_s, tokens_entrada, tokens_saida, tentativas."""
     from google import genai
     client = genai.Client(api_key=_api_key())
     ultimo = None
-    for tentativa in range(3):
+    for t in range(tentativas):
+        ini = time.time()
         try:
-            resp = client.models.generate_content(model=MODELO, contents=_prompt(empresas))
-            txt = resp.text or ""
-            m = re.search(r"\{.*\}", txt, re.S)
-            data = json.loads(m.group(0)) if m else {}
-            return {"nome_grupo": data.get("nome_grupo", "—"),
-                    "setor_real": data.get("setor_real", "—"),
-                    "fonte": "IA (Gemini)",
-                    "confianca": data.get("confianca", ""),
-                    "justificativa": data.get("justificativa", "")}
+            resp = client.models.generate_content(
+                model=modelo, contents=prompt,
+                config={"response_mime_type": "application/json",
+                        "response_schema": schema})
+            uso = getattr(resp, "usage_metadata", None)
+            met = {"latencia_s": round(time.time() - ini, 2),
+                   "tokens_entrada": getattr(uso, "prompt_token_count", None),
+                   "tokens_saida": getattr(uso, "candidates_token_count", None),
+                   "tentativas": t + 1}
+            return json.loads(resp.text), met
         except Exception as e:
             ultimo = e
-            time.sleep(1.5 * (tentativa + 1))
+            # 429 = limite de requisições por minuto: espera de verdade.
+            # 5xx do Gemini são transitórios: espera curta.
+            limite = "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+            time.sleep(30 * (t + 1) if limite else 1.5 * (t + 1))
     raise ultimo
+
+
+def _gemini(empresas):
+    """Rotulagem real via Google Gemini. Requer GEMINI_API_KEY/GOOGLE_API_KEY."""
+    data, met = chamar_gemini_json(_prompt(empresas), _SCHEMA)
+    return {"nome_grupo": data.get("nome_grupo", "—"),
+            "setor_real": data.get("setor_real", "—"),
+            "fonte": "IA (Gemini)",
+            "confianca": data.get("confianca", ""),
+            "justificativa": data.get("justificativa", ""),
+            "modelo": MODELO, "prompt": PROMPT_VERSAO, **met}
 
 
 def rotular_grupo(cluster_id, empresas):
@@ -149,5 +185,8 @@ def rotular_grupo(cluster_id, empresas):
     # não cacheia falha transitória de IA (pra tentar de novo na próxima)
     if "falha" not in r["fonte"]:
         _cache[cid] = r
-        _save_cache()
+        # só rótulo de IA vai pro disco: heurística é grátis de refazer e, gravada,
+        # sujaria o cache versionado da vitrine (web/grupos_llm.json)
+        if r["fonte"].startswith("IA"):
+            _save_cache()
     return r

@@ -1,3 +1,4 @@
+from caminhos import DADOS
 import os
 import requests
 from tqdm import tqdm
@@ -17,7 +18,7 @@ ARQUIVOS = [
     "Municipios.zip",
     "Paises.zip",
 ]
-DESTINO = "./dados_brutos/"
+DESTINO = DADOS + os.sep
 os.makedirs(DESTINO, exist_ok=True)
 
 HEADERS = {

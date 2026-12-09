@@ -18,16 +18,17 @@ Cada linha dos .jsonl e um no com seus vizinhos:
   {"no": "PF:***349729**|RICARDO...", "tipo": "pessoa", "vizinhos": ["E:25290157", ...]}
 """
 
+from caminhos import dados, out
 import csv
 import json
 import pandas as pd
 
 from pesos import w_papel
 
-ARQUIVO_SOCIOS = "dados_brutos/socios.SOCIOCSV"
-ARQUIVO_ARESTAS = "arestas.csv"
-ADJ_EMPRESAS = "adj_empresas.jsonl"
-ADJ_PESSOAS = "adj_pessoas.jsonl"
+ARQUIVO_SOCIOS = dados("socios.SOCIOCSV")
+ARQUIVO_ARESTAS = out("arestas.csv")
+ADJ_EMPRESAS = out("adj_empresas.jsonl")
+ADJ_PESSOAS = out("adj_pessoas.jsonl")
 
 CHUNKSIZE = 200_000
 

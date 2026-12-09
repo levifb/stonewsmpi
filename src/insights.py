@@ -9,6 +9,7 @@ Gera figuras em insights_fig/ e escreve relatorio_insights.md.
 Rode com o app.py PARADO (usa bastante RAM).
 """
 
+from caminhos import out, viz
 import os
 import collections
 import numpy as np
@@ -17,13 +18,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-CLUSTERS = "clusters_empresas.csv"
-EMPRESAS = "empresas_info.csv"
-ESTAB = "estabelecimentos_info.csv"
-GRAFO = "grafo_empresas.csv"
-ARESTAS = "arestas.csv"
-FIGDIR = "insights_fig"
-SAIDA = "relatorio_insights.md"
+CLUSTERS = out("clusters_empresas.csv")
+EMPRESAS = out("empresas_info.csv")
+ESTAB = out("estabelecimentos_info.csv")
+GRAFO = out("grafo_empresas.csv")
+ARESTAS = out("arestas.csv")
+FIGDIR = viz("insights_fig")
+SAIDA = out("relatorio_insights.md")
 
 ADDR_CAP = 20          # endereços com mais que isso = serviço/virtual (não-residencial real)
 GRUPO_GRANDE = 50      # "conglomerado": grupo com >= este nº de empresas
@@ -334,14 +335,14 @@ with open(SAIDA, "w", encoding="utf-8") as f:
             f"**{fmt(len(master))} empresas** em **{fmt(len(cluster2tam))} grupos**. "
             "Cobre os três itens de *Insights Analíticos* do edital: hubs de risco, "
             "concentração setorial e tipologias de fachada.\n\n")
-    f.write("![dist](insights_fig/dist_tamanho.png)\n\n")
+    f.write("![dist](../viz/insights_fig/dist_tamanho.png)\n\n")
     for titulo, texto in secoes:
         f.write(f"## {titulo}\n\n{texto}\n")
         if titulo.startswith("2."):
-            f.write("![setores](insights_fig/setores.png)\n\n")
+            f.write("![setores](../viz/insights_fig/setores.png)\n\n")
         if titulo.startswith("1."):
-            f.write("![pessoas](insights_fig/pessoas.png)\n\n"
-                    "![enderecos](insights_fig/enderecos.png)\n\n")
+            f.write("![pessoas](../viz/insights_fig/pessoas.png)\n\n"
+                    "![enderecos](../viz/insights_fig/enderecos.png)\n\n")
 
 print("PRONTO ->", SAIDA, flush=True)
 print("DECK_HEADLINES:", deck, flush=True)

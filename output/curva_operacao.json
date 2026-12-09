@@ -1,0 +1,392 @@
+{
+  "regra": [
+    {
+      "corte": 0.1,
+      "arestas": 2329524,
+      "todos": {
+        "precisao": 0.7449,
+        "recall": 0.9734,
+        "f1": 0.8439,
+        "acuracia": 0.7381
+      },
+      "dificeis": {
+        "precisao": 0.6803,
+        "recall": 0.9669,
+        "f1": 0.7987,
+        "acuracia": 0.6773
+      }
+    },
+    {
+      "corte": 0.2,
+      "arestas": 2055022,
+      "todos": {
+        "precisao": 0.759,
+        "recall": 0.9473,
+        "f1": 0.8427,
+        "acuracia": 0.7428
+      },
+      "dificeis": {
+        "precisao": 0.6991,
+        "recall": 0.9519,
+        "f1": 0.8061,
+        "acuracia": 0.697
+      }
+    },
+    {
+      "corte": 0.3,
+      "arestas": 1805573,
+      "todos": {
+        "precisao": 0.7909,
+        "recall": 0.9193,
+        "f1": 0.8503,
+        "acuracia": 0.7645
+      },
+      "dificeis": {
+        "precisao": 0.7348,
+        "recall": 0.9152,
+        "f1": 0.8151,
+        "acuracia": 0.7252
+      }
+    },
+    {
+      "corte": 0.4,
+      "arestas": 1455042,
+      "todos": {
+        "precisao": 0.812,
+        "recall": 0.8049,
+        "f1": 0.8085,
+        "acuracia": 0.7225
+      },
+      "dificeis": {
+        "precisao": 0.7507,
+        "recall": 0.7606,
+        "f1": 0.7556,
+        "acuracia": 0.6744
+      }
+    },
+    {
+      "corte": 0.5,
+      "arestas": 1278023,
+      "todos": {
+        "precisao": 0.8238,
+        "recall": 0.7318,
+        "f1": 0.7751,
+        "acuracia": 0.691
+      },
+      "dificeis": {
+        "precisao": 0.7571,
+        "recall": 0.6595,
+        "f1": 0.7049,
+        "acuracia": 0.6346
+      }
+    },
+    {
+      "corte": 0.7,
+      "arestas": 406599,
+      "todos": {
+        "precisao": 0.8665,
+        "recall": 0.3715,
+        "f1": 0.52,
+        "acuracia": 0.5011
+      },
+      "dificeis": {
+        "precisao": 0.6865,
+        "recall": 0.1648,
+        "f1": 0.2657,
+        "acuracia": 0.3974
+      }
+    },
+    {
+      "corte": 1.0,
+      "arestas": 347903,
+      "todos": {
+        "precisao": 0.8605,
+        "recall": 0.3308,
+        "f1": 0.4779,
+        "acuracia": 0.4741
+      },
+      "dificeis": {
+        "precisao": 0.6796,
+        "recall": 0.1533,
+        "f1": 0.2502,
+        "acuracia": 0.3918
+      }
+    }
+  ],
+  "modelo": [
+    {
+      "limiar": 0.3,
+      "todos": {
+        "precisao": 0.7551,
+        "recall": 0.9561,
+        "f1": 0.8438,
+        "acuracia": 0.7425
+      },
+      "dificeis": {
+        "precisao": 0.6903,
+        "recall": 0.9412,
+        "f1": 0.7964,
+        "acuracia": 0.6816
+      }
+    },
+    {
+      "limiar": 0.5,
+      "todos": {
+        "precisao": 0.7709,
+        "recall": 0.9381,
+        "f1": 0.8463,
+        "acuracia": 0.7521
+      },
+      "dificeis": {
+        "precisao": 0.7072,
+        "recall": 0.9165,
+        "f1": 0.7984,
+        "acuracia": 0.6936
+      }
+    },
+    {
+      "limiar": 0.6,
+      "todos": {
+        "precisao": 0.7723,
+        "recall": 0.9239,
+        "f1": 0.8413,
+        "acuracia": 0.7465
+      },
+      "dificeis": {
+        "precisao": 0.7076,
+        "recall": 0.8971,
+        "f1": 0.7912,
+        "acuracia": 0.6865
+      }
+    },
+    {
+      "limiar": 0.7,
+      "todos": {
+        "precisao": 0.7789,
+        "recall": 0.8964,
+        "f1": 0.8336,
+        "acuracia": 0.7395
+      },
+      "dificeis": {
+        "precisao": 0.7129,
+        "recall": 0.8593,
+        "f1": 0.7793,
+        "acuracia": 0.6779
+      }
+    },
+    {
+      "limiar": 0.8,
+      "todos": {
+        "precisao": 0.7957,
+        "recall": 0.8556,
+        "f1": 0.8246,
+        "acuracia": 0.7351
+      },
+      "dificeis": {
+        "precisao": 0.7288,
+        "recall": 0.8017,
+        "f1": 0.7635,
+        "acuracia": 0.6713
+      }
+    },
+    {
+      "limiar": 0.9,
+      "todos": {
+        "precisao": 0.8212,
+        "recall": 0.8002,
+        "f1": 0.8106,
+        "acuracia": 0.7279
+      },
+      "dificeis": {
+        "precisao": 0.7555,
+        "recall": 0.729,
+        "f1": 0.742,
+        "acuracia": 0.6645
+      }
+    }
+  ],
+  "hibrido": [
+    {
+      "limiar": 0.3,
+      "todos": {
+        "precisao": 0.7622,
+        "recall": 0.9522,
+        "f1": 0.8467,
+        "acuracia": 0.7491
+      },
+      "dificeis": {
+        "precisao": 0.6984,
+        "recall": 0.9369,
+        "f1": 0.8003,
+        "acuracia": 0.6905
+      }
+    },
+    {
+      "limiar": 0.5,
+      "todos": {
+        "precisao": 0.7784,
+        "recall": 0.9268,
+        "f1": 0.8461,
+        "acuracia": 0.7547
+      },
+      "dificeis": {
+        "precisao": 0.7155,
+        "recall": 0.9029,
+        "f1": 0.7984,
+        "acuracia": 0.6981
+      }
+    },
+    {
+      "limiar": 0.6,
+      "todos": {
+        "precisao": 0.7789,
+        "recall": 0.9159,
+        "f1": 0.8419,
+        "acuracia": 0.7496
+      },
+      "dificeis": {
+        "precisao": 0.7151,
+        "recall": 0.888,
+        "f1": 0.7923,
+        "acuracia": 0.6918
+      }
+    },
+    {
+      "limiar": 0.7,
+      "todos": {
+        "precisao": 0.7869,
+        "recall": 0.8909,
+        "f1": 0.8357,
+        "acuracia": 0.7451
+      },
+      "dificeis": {
+        "precisao": 0.7226,
+        "recall": 0.8545,
+        "f1": 0.783,
+        "acuracia": 0.6866
+      }
+    },
+    {
+      "limiar": 0.8,
+      "todos": {
+        "precisao": 0.8024,
+        "recall": 0.8493,
+        "f1": 0.8252,
+        "acuracia": 0.7383
+      },
+      "dificeis": {
+        "precisao": 0.7373,
+        "recall": 0.7966,
+        "f1": 0.7658,
+        "acuracia": 0.6775
+      }
+    },
+    {
+      "limiar": 0.9,
+      "todos": {
+        "precisao": 0.8262,
+        "recall": 0.7919,
+        "f1": 0.8087,
+        "acuracia": 0.7274
+      },
+      "dificeis": {
+        "precisao": 0.7621,
+        "recall": 0.7219,
+        "f1": 0.7415,
+        "acuracia": 0.6668
+      }
+    }
+  ],
+  "logit": [
+    {
+      "limiar": 0.3,
+      "todos": {
+        "precisao": 0.7592,
+        "recall": 0.953,
+        "f1": 0.8451,
+        "acuracia": 0.7458
+      },
+      "dificeis": {
+        "precisao": 0.6945,
+        "recall": 0.9361,
+        "f1": 0.7974,
+        "acuracia": 0.6851
+      }
+    },
+    {
+      "limiar": 0.5,
+      "todos": {
+        "precisao": 0.7735,
+        "recall": 0.934,
+        "f1": 0.8462,
+        "acuracia": 0.753
+      },
+      "dificeis": {
+        "precisao": 0.7099,
+        "recall": 0.9109,
+        "f1": 0.798,
+        "acuracia": 0.6947
+      }
+    },
+    {
+      "limiar": 0.6,
+      "todos": {
+        "precisao": 0.7737,
+        "recall": 0.9225,
+        "f1": 0.8416,
+        "acuracia": 0.7473
+      },
+      "dificeis": {
+        "precisao": 0.7091,
+        "recall": 0.8951,
+        "f1": 0.7913,
+        "acuracia": 0.6876
+      }
+    },
+    {
+      "limiar": 0.7,
+      "todos": {
+        "precisao": 0.7797,
+        "recall": 0.8956,
+        "f1": 0.8336,
+        "acuracia": 0.7399
+      },
+      "dificeis": {
+        "precisao": 0.7138,
+        "recall": 0.8581,
+        "f1": 0.7793,
+        "acuracia": 0.6784
+      }
+    },
+    {
+      "limiar": 0.8,
+      "todos": {
+        "precisao": 0.7989,
+        "recall": 0.8525,
+        "f1": 0.8248,
+        "acuracia": 0.7366
+      },
+      "dificeis": {
+        "precisao": 0.7326,
+        "recall": 0.7984,
+        "f1": 0.7641,
+        "acuracia": 0.6737
+      }
+    },
+    {
+      "limiar": 0.9,
+      "todos": {
+        "precisao": 0.8203,
+        "recall": 0.7992,
+        "f1": 0.8096,
+        "acuracia": 0.7266
+      },
+      "dificeis": {
+        "precisao": 0.7545,
+        "recall": 0.7285,
+        "f1": 0.7413,
+        "acuracia": 0.6634
+      }
+    }
+  ]
+}

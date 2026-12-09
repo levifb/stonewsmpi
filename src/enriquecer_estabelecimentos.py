@@ -13,6 +13,7 @@ Le todos os *.ESTABELE de dados_brutos/. Gera estabelecimentos_info.csv e
 imprime, ao final, a taxa de grupos com endereco compartilhado (insight analitico).
 """
 
+from caminhos import dados, out
 import csv
 import glob
 import os
@@ -21,11 +22,11 @@ from collections import defaultdict
 
 import pandas as pd
 
-CLUSTERS = "clusters_empresas.csv"
-EST_GLOB = "dados_brutos/*.ESTABELE"
-CNAES = "dados_brutos/cnaes.CNAECSV"
-MUNICIPIOS = "dados_brutos/municipios.MUNICCSV"
-SAIDA = "estabelecimentos_info.csv"
+CLUSTERS = out("clusters_empresas.csv")
+EST_GLOB = dados("*.ESTABELE")
+CNAES = dados("cnaes.CNAECSV")
+MUNICIPIOS = dados("municipios.MUNICCSV")
+SAIDA = out("estabelecimentos_info.csv")
 
 # Colunas do Estabelecimentos (sem cabecalho)
 C_BASICO, C_MATRIZ, C_FANTASIA, C_CNAE = 0, 3, 4, 11

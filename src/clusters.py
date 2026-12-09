@@ -10,11 +10,12 @@ Saida   : clusters_empresas.csv  (empresa ; cluster ; tamanho_cluster)
 Instalar o backend rapido:  pip install python-igraph
 """
 
+from caminhos import out
 import csv
 from collections import Counter
 
-GRAFO_EMPRESAS = "grafo_empresas.csv"
-SAIDA_CLUSTERS = "clusters_empresas.csv"
+GRAFO_EMPRESAS = out("grafo_empresas.csv")
+SAIDA_CLUSTERS = out("clusters_empresas.csv")
 SEED = 42
 
 # Resolucao do Louvain. >1 quebra comunidades grandes em grupos menores e mais
@@ -34,7 +35,11 @@ def _ler_arestas(arquivo):
 
 
 def _clusters_igraph(arestas, pesos):
+    import random
     import igraph as ig
+    # o igraph sorteia a ordem dos nos com o `random` do Python; sem isso cada
+    # execucao da um particionamento um pouco diferente
+    random.seed(SEED)
     g = ig.Graph.TupleList(
         ((a, b, w) for (a, b), w in zip(arestas, pesos)),
         weights=True, directed=False,

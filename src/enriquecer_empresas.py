@@ -9,17 +9,18 @@ So inclui as ~1,9M empresas clusterizadas (as isoladas nunca aparecem na busca).
 Roda uma vez; o app.py carrega o resultado na memoria.
 """
 
+from caminhos import dados, out
 import csv
 import glob
 import os
 import pandas as pd
 
-CLUSTERS = "clusters_empresas.csv"
+CLUSTERS = out("clusters_empresas.csv")
 # Le TODOS os arquivos de cadastro de empresas (Empresas0..9 -> *.EMPRECSV).
 # Basta extrair os zips Empresas1..9 dentro de dados_brutos/ e rerodar.
-EMPRESAS_GLOB = "dados_brutos/*.EMPRECSV"
-NATUREZAS = "dados_brutos/naturezas.NATJUCSV"
-SAIDA = "empresas_info.csv"
+EMPRESAS_GLOB = dados("*.EMPRECSV")
+NATUREZAS = dados("naturezas.NATJUCSV")
+SAIDA = out("empresas_info.csv")
 
 PORTE = {"00": "Não informado", "01": "ME", "03": "EPP", "05": "Demais"}
 

@@ -27,7 +27,8 @@ ARQUIVOS = [
     (os.path.join(AQUI, "exemplos.json"),     "exemplos.json"),
     (os.path.join(AQUI, "grupos_llm.json"),   "grupos_llm.json"),
     (os.path.join(AQUI, "README_SPACE.md"),   "README.md"),
-    (os.path.join(RAIZ, "rotulador_llm.py"),  "rotulador_llm.py"),
+    (os.path.join(RAIZ, "src", "rotulador_llm.py"),  "rotulador_llm.py"),
+    (os.path.join(RAIZ, "src", "caminhos.py"),       "caminhos.py"),
     (os.path.join(AQUI, "grupos.db"),         "grupos.db"),
 ]
 PASTAS = [(os.path.join(AQUI, "vendor"), "vendor")]

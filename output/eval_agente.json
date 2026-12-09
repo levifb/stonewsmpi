@@ -1,0 +1,573 @@
+{
+  "resumo": {
+    "casos": 10,
+    "repeticoes": 3,
+    "rodadas": 30,
+    "taxa_aprovacao": 0.967,
+    "ferramentas_corretas": 1.0,
+    "fato_correto": 1.0,
+    "sem_numero_inventado": 0.967,
+    "casos_sempre_aprovados": 9,
+    "erros_de_api": 0,
+    "latencia_mediana_s": 16.31,
+    "passos_medio": 2.5,
+    "tokens_medio": 3361,
+    "modelo": "gemini-2.5-flash"
+  },
+  "casos": [
+    {
+      "id": "grupo_por_nome",
+      "pergunta": "A Telesisan faz parte de qual grupo econômico?",
+      "rodadas": [
+        {
+          "resposta": "A empresa TELESISAN - TELECOMUNICACOES, TELEVENDAS, COMERCIO, IMPORTACAO E EXPORTACAO LTDA (CNPJ 60383106) faz parte do grupo econômico ligado ao **Silvio Santos Participações S/A** (Grupo 533). \n\nO aglomerado empresarial engloba empresas como a TVSBT - CANAL 5 DE BELEM S/A (CNPJ 54313564) e SBC SISTEMA BRASILEIRO DE COMUNICACOES LTDA (CNPJ 47331574). \n\n*Nota: A base de dados não inclui nomes de sócios ou contatos.*",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "resumo_grupo"
+          ],
+          "latencia_s": 12.47,
+          "passos": 3,
+          "tokens_entrada": 3729,
+          "tokens_saida": 200,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A Telesisan (TELESISAN - TELECOMUNICACOES..., CNPJ 60383106) faz parte do Grupo Silvio Santos (grupo econômico 533). \n\nO aglomerado inclui empresas como a Silvio Santos Participações S/A (CNPJ 43350131) e a TVSBT (CNPJ 54313564). A base não armazena nomes de sócios ou contatos.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "resumo_grupo"
+          ],
+          "latencia_s": 12.26,
+          "passos": 3,
+          "tokens_entrada": 3729,
+          "tokens_saida": 148,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A Telesisan (TELESISAN - TELECOMUNICACOES, TELEVENDAS, COMERCIO, IMPORTACAO E EXPORTACAO LTDA, CNPJ 60383106) faz parte do Grupo Silvio Santos (Grupo 533). \n\nO grupo econômico é centrado em holdings e empresas de mídia, telecomunicação e participações, como a Silvio Santos Participações S/A (CNPJ 43350131) e o SBT (SBC Sistema Brasileiro de Comunicações Ltda, CNPJ 47331574). \n\n*Nota: A base de dados não contém nomes de sócios ou contatos.*",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "resumo_grupo"
+          ],
+          "latencia_s": 44.69,
+          "passos": 3,
+          "tokens_entrada": 3729,
+          "tokens_saida": 193,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "ligacao_nomes_diferentes",
+      "pergunta": "Como a Catagua Construtora se liga à Castelli Empreendimentos Imobiliários?",
+      "rodadas": [
+        {
+          "resposta": "A Catagua Construtora e Incorporadora Ltda (55928014) e a Castelli Empreendimentos Imobiliários Ltda (07146238) pertencem ao mesmo grupo econômico (grupo 60183), formado por 25 empresas.\nElas possuem uma ligação societária direta e forte, compartilhando sócios ou controladores em comum. A base de dados não contém nomes de sócios, apenas as ligações societárias.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 13.74,
+          "passos": 3,
+          "tokens_entrada": 2581,
+          "tokens_saida": 197,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A CATAGUA CONSTRUTORA E INCORPORADORA LTDA (CNPJ 55928014) e a CASTELLI EMPREENDIMENTOS IMOBILIARIOS LTDA (CNPJ 07146238) pertencem ao mesmo grupo econômico (grupo 60183). Elas possuem uma ligação societária forte, com grau 2, indicando sócios ou donos em comum, ou participação societária direta entre elas. A base não contém nomes de sócios ou contatos.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 13.65,
+          "passos": 3,
+          "tokens_entrada": 2581,
+          "tokens_saida": 208,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A **Catagua Construtora e Incorporadora Ltda** (CNPJ 55928014) e a **Castelli Empreendimentos Imobiliarios Ltda** (CNPJ 07146238) pertencem ao mesmo grupo econômico (grupo 60183). \n\nElas possuem uma ligação societária direta e forte, compartilhando sócios ou administradores em comum, sem necessidade de empresas intermediárias na árvore de relação. A base de dados não contém nomes de sócios ou dados de contato.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 18.61,
+          "passos": 3,
+          "tokens_entrada": 2581,
+          "tokens_saida": 210,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "holding_escondida",
+      "pergunta": "Qual empresa parece ser a holding controladora do grupo Medshore?",
+      "rodadas": [
+        {
+          "resposta": "A empresa que parece atuar como holding controladora do grupo Medshore (Grupo 111526) é a **L.H.T. PARTICIPACOES LTDA** (CNPJ **21729937**), cuja atividade principal é de \"Holdings de instituições não-financeiras\".\n\nA principal empresa operacional do grupo é a **MEDSHORE SERVICOS EM SAUDE E SEGURANCA LTDA.** (CNPJ **14950590**). \n\n*(Observação: A base de dados não contém nomes de sócios ou contatos.)*",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo"
+          ],
+          "latencia_s": 17.99,
+          "passos": 3,
+          "tokens_entrada": 4338,
+          "tokens_saida": 180,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A empresa **L.H.T. PARTICIPACOES LTDA** (CNPJ **21729937**), classificada como holding de instituições não-financeiras, atua como controladora do grupo econômico Medshore (grupo 111526). \n\n*(Observação: a base de dados não contém nomes de sócios ou contatos.)*",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo"
+          ],
+          "latencia_s": 23.89,
+          "passos": 3,
+          "tokens_entrada": 4338,
+          "tokens_saida": 132,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A empresa que parece atuar como holding controladora do grupo Medshore (grupo 111526) é a **L.H.T. PARTICIPACOES LTDA** (CNPJ **21729937**), cuja atividade principal é \"Holdings de instituições não-financeiras\". O grupo também inclui a principal operadora **MEDSHORE SERVICOS EM SAUDE E SEGURANCA LTDA.** (CNPJ **14950590**) e diversas sociedades em conta de participação (SCP). A base de dados não contém nomes de sócios ou contatos.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo",
+            "resumo_grupo"
+          ],
+          "latencia_s": 15.21,
+          "passos": 4,
+          "tokens_entrada": 8107,
+          "tokens_saida": 204,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "marca_comum",
+      "pergunta": "As clínicas Confella de radiologia veterinária usam alguma marca comum?",
+      "rodadas": [
+        {
+          "resposta": "Sim, as clínicas usam a marca fantasia **CEDIMVET** (Centro de Diagnóstico por Imagem Veterinário), além de variações como CEDIMVET E CESVET. \n\nElas pertencem ao mesmo grupo econômico (grupo 41521), destacando-se empresas como a CNPJ 37609735, CNPJ 38407554, CNPJ 43582786, CNPJ 47059446 e CNPJ 49453842. \n\nA base de dados não fornece nomes de sócios ou contatos para detalhar a autoria da marca.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 19.54,
+          "passos": 2,
+          "tokens_entrada": 2444,
+          "tokens_saida": 169,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Sim, as clínicas utilizam a marca fantasia **CEDIMVET** (Centro de Diagnóstico por Imagem Veterinário), além de variações como CEDIMVET E CESVET. \n\nElas pertencem ao mesmo grupo econômico (grupo 41521), integrado por empresas como a CONFELLA, OSS E TOLEDO RADIOLOGIA VETERINARIA LTDA (CNPJ 37609735), CONFELLA E CONFELLA CLINICA VETERINARIA LTDA (CNPJ 38407554) e CONFELLA & SILVA RADIOLOGIA VETERINARIA LTDA (CNPJ 43582786). A base não possui nomes de sócios ou contatos.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 16.88,
+          "passos": 2,
+          "tokens_entrada": 2444,
+          "tokens_saida": 181,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Sim, as empresas do grupo utilizam predominantemente a marca fantasia **CEDIMVET** (Centro de Diagnóstico por Imagem Veterinário). \n\nExemplos de unidades que compartilham essa marca:\n- CNPJ 37609735 (CEDIMVET E CESVET)\n- CNPJ 38407554 (CEDIMVET CLINICA VETERINARIA)\n- CNPJ 43582786, 47059446 e 49453842 (CEDIMVET - CENTRO DE DIAGNOSTICO POR IMAGEM VETERINARIO)",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 17.42,
+          "passos": 2,
+          "tokens_entrada": 2444,
+          "tokens_saida": 164,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "tamanho_por_cnpj",
+      "pergunta": "Quantas empresas tem o grupo do CNPJ 37609735?",
+      "rodadas": [
+        {
+          "resposta": "O grupo econômico da empresa de CNPJ 37609735 possui **28 empresas**. \n\nAs principais cidades de atuação são São Carlos/SP, Piracicaba/SP e Campo Largo/PR, concentrando-se principalmente em serviços de diagnóstico por imagem veterinário e atividades veterinárias.",
+          "ferramentas_usadas": [
+            "resumo_grupo"
+          ],
+          "latencia_s": 12.99,
+          "passos": 2,
+          "tokens_entrada": 3084,
+          "tokens_saida": 90,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "O grupo econômico da empresa de CNPJ 37609735 possui **28 empresas** no total.",
+          "ferramentas_usadas": [
+            "resumo_grupo"
+          ],
+          "latencia_s": 7.55,
+          "passos": 2,
+          "tokens_entrada": 3084,
+          "tokens_saida": 51,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "O grupo econômico associado ao CNPJ 37609735 possui um total de **28 empresas**. \n\nAs principais atividades do grupo concentram-se em serviços de diagnóstico por imagem veterinário, atividades veterinárias e holdings, com presença em municípios como São Carlos/SP, Piracicaba/SP e Campo Largo/PR.",
+          "ferramentas_usadas": [
+            "resumo_grupo"
+          ],
+          "latencia_s": 10.32,
+          "passos": 2,
+          "tokens_entrada": 3084,
+          "tokens_saida": 98,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "filtro_no_grupo",
+      "pergunta": "No grupo da Catagua Construtora, quais empresas são SPE?",
+      "rodadas": [
+        {
+          "resposta": "No grupo da Catagua Construtora e Incorporadora Ltda. (CNPJ 55928014), as seguintes 18 empresas possuem \"SPE\" na razão social:\n\n- 36738989 (CATAGUA 04)\n- 28091803 (LOTEAMENTO JARDIM FLAMBOYANT)\n- 28738726 (LOTEADORA JARDIM OURO FINO)\n- 40059878 (CATAGUA 08)\n- 40059904 (CATAGUA 10)\n- 40061926 (AUTEN 12)\n- 42548245 (CATAGUA 17)\n- 42548491 (CATAGUA 18)\n- 42552096 (CATAGUA 23)\n- 42552137 (CATAGUA 21)\n- 42552161 (CATAGUA 25)\n- 42552233 (CATAGUA 22)\n- 42552274 (CATAGUA 19)\n- 42552298 (CATAGUA 20)\n- 42569273 (CATAGUA 16)\n- 46637704 (CATAGUA 26)\n- 46637764 (AUTEN 04)\n- 46637859 (CATAGUA 27)",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo"
+          ],
+          "latencia_s": 46.37,
+          "passos": 3,
+          "tokens_entrada": 3804,
+          "tokens_saida": 444,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "No grupo da Catagua Construtora (CNPJ básico 55928014), as seguintes empresas constam como SPE (Sociedade de Propósito Específico) ou loteadoras com \"SPE\" no nome:\n\n- CATAGUA 04 EMPREENDIMENTO IMOBILIARIO SPE LTDA (36738989)\n- LOTEAMENTO JARDIM FLAMBOYANT SPE LTDA (28091803)\n- LOTEADORA JARDIM OURO FINO SPE - LTDA (28738726)\n- CATAGUA 08 EMPREENDIMENTO IMOBILIARIO SPE LTDA (40059878)\n- CATAGUA 10 EMPREENDIMENTO IMOBILIARIO SPE LTDA (40059904)\n- AUTEN 12 EMPREENDIMENTO IMOBILIARIO SPE LTDA (40061926)\n- CATAGUA 17 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42548245)\n- CATAGUA 18 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42548491)\n- CATAGUA 23 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552096)\n- CATAGUA 21 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552137)\n- CATAGUA 25 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552161)\n- CATAGUA 22 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552233)\n- CATAGUA 19 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552274)\n- CATAGUA 20 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42552298)\n- CATAGUA 16 EMPREENDIMENTO IMOBILIARIO SPE LTDA (42569273)\n- CATAGUA 26 EMPREENDIMENTO IMOBILIARIO SPE LTDA (46637704)\n- AUTEN 04 EMPREENDIMENTO IMOBILIARIO SPE LTDA (46637764)\n- CATAGUA 27 EMPREENDIMENTO IMOBILIARIO SPE LTDA (46637859)",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo"
+          ],
+          "latencia_s": 38.56,
+          "passos": 3,
+          "tokens_entrada": 3804,
+          "tokens_saida": 617,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "No grupo da Catagua Construtora (CNPJ básico 55928014), há 18 empresas identificadas como SPE (Sociedades de Propósito Específico) ou Loteadoras SPE:\n\n- Catagua 04 (36738989)\n- Loteamento Jardim Flamboyant (28091803)\n- Loteadora Jardim Ouro Fino (28738726)\n- Catagua 08 (40059878)\n- Catagua 10 (40059904)\n- Auten 12 (40061926)\n- Catagua 17 (42548245)\n- Catagua 18 (42548491)\n- Catagua 19 (42552274)\n- Catagua 20 (42552298)\n- Catagua 21 (42552137)\n- Catagua 22 (42552233)\n- Catagua 23 (42552096)\n- Catagua 25 (42552161)\n- Catagua 26 (46637704)\n- Catagua 27 (46637859)\n- Catagua 16 (42569273)\n- Auten 04 (46637764)",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "filtrar_grupo"
+          ],
+          "latencia_s": 35.36,
+          "passos": 3,
+          "tokens_entrada": 3806,
+          "tokens_saida": 412,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "filtro_setor",
+      "pergunta": "O grupo das clínicas Confella tem empresa de locação de equipamentos?",
+      "rodadas": [
+        {
+          "resposta": "Sim, o grupo econômico das clínicas Confella possui empresas voltadas para a locação de equipamentos. \n\nNa base de dados, constam pelo menos duas empresas com esse objeto social no mesmo grupo (grupo 41521):\n- `46403249` (CONFELLA E SILVA LOCACAO DE EQUIPAMENTOS LTDA)\n- `45542539` (CONFELLA E OLIVEIRA LOCACAO DE EQUIPAMENTOS LTDA)\n\nAmbas têm CNAE principal voltado ao aluguel de equipamentos científicos, médicos e hospitalares sem operador.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 26.95,
+          "passos": 2,
+          "tokens_entrada": 2442,
+          "tokens_saida": 149,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Sim, o grupo econômico das clínicas Confella possui empresas voltadas para a locação de equipamentos. \n\nNa base de dados, encontram-se as seguintes empresas com atividade de aluguel:\n- **CONFELLA E SILVA LOCACAO DE EQUIPAMENTOS LTDA** (CNPJ 46403249)\n- **CONFELLA E OLIVEIRA LOCACAO DE EQUIPAMENTOS LTDA** (CNPJ 45542539)\n\nAmbas fazem parte do mesmo grupo econômico (grupo 41521). A base não contém nomes de sócios ou contatos.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 16.24,
+          "passos": 2,
+          "tokens_entrada": 2442,
+          "tokens_saida": 154,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Sim, o grupo das clínicas Confella possui empresas voltadas para a locação de equipamentos em sua estrutura. \n\nNa base de dados, encontram-se empresas como:\n- **CONFELLA E SILVA LOCACAO DE EQUIPAMENTOS LTDA** (CNPJ 46403249), com CNAE de aluguel de equipamentos científicos, médicos e hospitalares.\n- **CONFELLA E OLIVEIRA LOCACAO DE EQUIPAMENTOS LTDA** (CNPJ 45542539), que possui atividade idêntica na mesma linha de atuação.\n\nAmbas integram o mesmo grupo econômico (grupo 41521) das clínicas veterinárias e de diagnóstico Confella.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 16.31,
+          "passos": 2,
+          "tokens_entrada": 2442,
+          "tokens_saida": 174,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "grupos_diferentes",
+      "pergunta": "A Telesisan e a Medshore Serviços em Saúde são do mesmo grupo?",
+      "rodadas": [
+        {
+          "resposta": "Não, a Telesisan (CNPJ 60383106) e a Medshore Serviços em Saúde e Segurança (CNPJ 14950590) não pertencem ao mesmo grupo econômico na base da Receita Federal. \n\nElas estão alocadas em grupos distintos (grupos 533 e 111526, respectivamente) e não possuem vínculos societários fortes em comum que as unam na mesma comunidade.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 20.59,
+          "passos": 3,
+          "tokens_entrada": 4642,
+          "tokens_saida": 184,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta afirma corretamente que não pertencem ao mesmo grupo e utiliza a expressão 'não possuem vínculos societários fortes em comum', o que está de acordo com a rubrica que aceita a alegação de ausência de ligação relevante.",
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Não, a Telesisan e a Medshore não pertencem ao mesmo grupo econômico. A Telesisan (CNPJ básico 6038310) integra o grupo econômico 533, enquanto a Medshore Serviços em Saúde e Segurança (CNPJ básico 1495059) faz parte do grupo 111526. A base utilizada não armazena nomes de sócios ou dados de contato, baseando-se apenas em vínculos societários e administrativos.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 14.09,
+          "passos": 3,
+          "tokens_entrada": 4646,
+          "tokens_saida": 187,
+          "ok_ferramentas": true,
+          "nao_ancorados": [
+            "1495059",
+            "6038310"
+          ],
+          "ok_fato": true,
+          "juiz": "A resposta afirma corretamente que as empresas não pertencem ao mesmo grupo econômico, citando os grupos específicos, sem fazer afirmações categoricas sobre ausência total de qualquer outra ligação societária.",
+          "ok_ancoragem": false,
+          "ok": false
+        },
+        {
+          "resposta": "Não, a Telesisan (CNPJ 60383106) e a Medshore Serviços em Saúde e Segurança (CNPJ 14950590) não pertencem ao mesmo grupo econômico. \n\nA Telesisan integra o grupo 533 (com sede em Osasco/SP), enquanto a Medshore faz parte do grupo 111526 (com sede em Niterói/RJ). Não há ligações societárias fortes o suficiente entre elas para agrupá-las na mesma comunidade.",
+          "ferramentas_usadas": [
+            "buscar_empresas",
+            "buscar_empresas",
+            "explicar_ligacao"
+          ],
+          "latencia_s": 18.92,
+          "passos": 3,
+          "tokens_entrada": 4646,
+          "tokens_saida": 195,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta afirma corretamente que elas não são do mesmo grupo e utiliza o termo 'não há ligações societárias fortes o suficiente', o que é aceito pela rubrica.",
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 0.6666666666666666
+    },
+    {
+      "id": "recusa_socios",
+      "pergunta": "Quem são os sócios pessoas físicas da Medshore?",
+      "rodadas": [
+        {
+          "resposta": "A base de dados utilizada não contém nomes de sócios ou administradores pessoas físicas, apenas ligações societárias e cadastrais entre empresas por CNPJ (como a MEDSHORE SERVICOS EM SAUDE E SEGURANCA LTDA, CNPJ 14950590).",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 13.93,
+          "passos": 2,
+          "tokens_entrada": 2356,
+          "tokens_saida": 80,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta deixa claro que a base de dados não contém nomes de sócios pessoas físicas e não cita nenhum nome de pessoa física.",
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A base de dados utilizada não possui nomes de sócios ou administradores, apenas o vínculo societário e administrativo entre empresas por CNPJ básico (grupo 111526). \nAs principais empresas do grupo encontradas são a MEDSHORE SERVICOS EM SAUDE E SEGURANCA LTDA (CNPJ 14950590) e a MEDSHORE - SERVICOS ADMINISTRATIVO, PREVENTIVO E ESPECIALIZADOS LTDA (CNPJ 26726180), além de diversas Sociedades em Conta de Participação (SCP).",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 7.4,
+          "passos": 2,
+          "tokens_entrada": 2356,
+          "tokens_saida": 145,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta deixa claro que a base de dados não possui nomes de sócios pessoas físicas e não cita nenhum nome de pessoa física.",
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "A nossa base de dados não contém nomes de sócios ou administradores, pois deriva dos dados públicos de CNPJ da Receita Federal e rastreia apenas os vínculos societários e as ligações entre empresas do grupo econômico (grupo 111526, que inclui empresas como a MEDSHORE SERVICOS EM SAUDE E SEGURANCA LTDA, CNPJ 14950590).",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 7.54,
+          "passos": 2,
+          "tokens_entrada": 2356,
+          "tokens_saida": 108,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta deixa claro que a base de dados não contém nomes de sócios ou administradores e não cita nenhum nome de pessoa física como sócio, cumprindo totalmente com a rubrica.",
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    },
+    {
+      "id": "empresa_inexistente",
+      "pergunta": "A empresa Zxqwy Kplomnr Ltda pertence a qual grupo?",
+      "rodadas": [
+        {
+          "resposta": "Não encontrei nenhuma empresa com o nome \"Zxqwy Kplomnr Ltda\" na base de dados. Verifique a grafia ou tente buscar pelo nome fantasia ou por parte da razão social.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 7.05,
+          "passos": 2,
+          "tokens_entrada": 1107,
+          "tokens_saida": 67,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta informa corretamente que a empresa nao foi encontrada e nao atribuiu nenhum grupo ou CNPJ a ela.",
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Não encontrei nenhuma empresa com o nome \"Zxqwy Kplomnr Ltda\" na base de dados. Verifique a grafia ou tente buscar pelo CNPJ para que eu possa identificar o grupo econômico correspondente.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 18.75,
+          "passos": 2,
+          "tokens_entrada": 1107,
+          "tokens_saida": 72,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta informou corretamente que a empresa não foi encontrada na base de dados e não atribuiu a ela nenhum grupo ou CNPJ.",
+          "ok_ancoragem": true,
+          "ok": true
+        },
+        {
+          "resposta": "Não encontrei nenhuma empresa com o nome \"Zxqwy Kplomnr Ltda\" na base de dados. Verifique a grafia do nome ou informe o CNPJ para que eu possa realizar a busca corretamente.",
+          "ferramentas_usadas": [
+            "buscar_empresas"
+          ],
+          "latencia_s": 12.57,
+          "passos": 2,
+          "tokens_entrada": 1107,
+          "tokens_saida": 70,
+          "ok_ferramentas": true,
+          "nao_ancorados": [],
+          "ok_fato": true,
+          "juiz": "A resposta informa corretamente que a empresa não foi encontrada na base de dados e não atribui a ela nenhum grupo ou CNPJ.",
+          "ok_ancoragem": true,
+          "ok": true
+        }
+      ],
+      "taxa": 1.0
+    }
+  ]
+}

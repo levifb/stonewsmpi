@@ -30,7 +30,7 @@ from flask import Flask, jsonify, send_file, Response, request
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
-sys.path.insert(0, RAIZ)
+sys.path.insert(0, os.path.join(RAIZ, "src"))
 import rotulador_llm  # noqa: E402
 
 DB = os.environ.get("GRUPOS_DB") or os.path.join(AQUI, "grupos.db")
@@ -365,6 +365,38 @@ def label(cnpj):
                    refinado=refinado, **r)
 
 
+# ------------------------------------------------------- analista IA -------
+import agente  # noqa: E402
+
+agente.configurar(sys.modules[__name__])
+_agente_trava = threading.Semaphore(2)     # no maximo 2 perguntas ao mesmo tempo
+_agente_hist = []                          # timestamps, para o limite por hora
+AGENTE_POR_HORA = int(os.environ.get("AGENTE_POR_HORA", "60"))
+
+
+@app.route("/perguntar", methods=["POST"])
+def perguntar():
+    """Analista IA com function calling (web/agente.py). So funciona com chave de
+    API e LLM_OFFLINE=0; senao responde 503 e o front mostra o aviso."""
+    import time as _t
+    chave = rotulador_llm._api_key()
+    if not chave:
+        return jsonify(erro="Analista IA desligado nesta instância (sem chave de API)."), 503
+    p = ((request.get_json(silent=True) or {}).get("pergunta") or "").strip()[:500]
+    if not p:
+        return jsonify(erro="pergunta vazia"), 400
+    agora = _t.time()
+    _agente_hist[:] = [x for x in _agente_hist if agora - x < 3600]
+    if len(_agente_hist) >= AGENTE_POR_HORA:
+        return jsonify(erro="limite de perguntas por hora atingido"), 429
+    _agente_hist.append(agora)
+    with _agente_trava:
+        try:
+            return jsonify(agente.perguntar(p, chave))
+        except Exception as e:
+            return jsonify(erro=f"falha no modelo: {type(e).__name__}"), 502
+
+
 @app.route("/")
 def index():
     m = meta()
@@ -423,6 +455,17 @@ PAGINA = r"""<!DOCTYPE html>
   #intro .num b{display:block;font-size:21px;color:#7fe0a0;font-weight:700}
   #intro .go{margin-top:22px;width:100%;padding:11px;font-size:14.5px}
   #intro .fine{color:#5a626e;font-size:11.5px;margin-top:14px;line-height:1.5}
+  #ia-btn{background:#3a2f5c}
+  #ia{position:absolute;right:16px;top:62px;z-index:15;width:400px;max-height:72%;
+    overflow:auto;background:rgba(22,26,32,0.97);border:1px solid #2a2f3a;
+    border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.55;display:none}
+  #ia textarea{width:100%;box-sizing:border-box;height:58px;background:#0e1117;
+    color:#e6e6e6;border:1px solid #3a4250;border-radius:6px;padding:7px;font:inherit}
+  #ia .resp{white-space:pre-wrap;margin-top:10px}
+  #ia .cnpj{color:#7fc7ff;cursor:pointer;text-decoration:underline dotted}
+  #ia .trace{margin-top:10px;color:#6b7480;font-size:12px;font-family:Consolas,monospace}
+  #ia .sug{color:#9aa4b0;font-size:12px;cursor:pointer;display:block;margin:2px 0}
+  #ia .sug:hover{color:#e6e6e6}
   div.vis-tooltip{background:#161a20 !important;color:#e6e6e6 !important;
     border:1px solid #3a4250 !important;border-radius:6px !important;
     font-family:Arial,Helvetica,sans-serif !important;font-size:13px !important;
@@ -443,7 +486,17 @@ PAGINA = r"""<!DOCTYPE html>
         onchange="if(ULTIMO)buscar(ULTIMO);"
         style="vertical-align:middle;width:96px">
       <span id="resval" style="color:#cfd6dd;font-weight:bold">1</span></label>
+    <button id="ia-btn" onclick="abrirIA()">🤖 Perguntar à IA</button>
     <span id="msg"></span>
+  </div>
+  <div id="ia">
+    <textarea id="ia-q" placeholder="Ex.: A Telesisan faz parte de qual grupo? Quem mais está nele?"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();perguntarIA();}"></textarea>
+    <button onclick="perguntarIA()" style="margin-top:6px">Perguntar</button>
+    <span class="sug" onclick="sugerir(this)">Quais empresas de mídia pertencem ao Grupo Silvio Santos?</span>
+    <span class="sug" onclick="sugerir(this)">Como a Catagua Construtora se liga à Castelli Empreendimentos?</span>
+    <div id="ia-r" class="resp"></div>
+    <div id="ia-t" class="trace"></div>
   </div>
   <div id="net"></div>
   <div id="grupo-label"></div>
@@ -584,6 +637,34 @@ PAGINA = r"""<!DOCTYPE html>
         }
       })
       .catch(function(){ lbl.innerHTML=''; });
+  }
+  function abrirIA(){
+    var p = document.getElementById('ia');
+    p.style.display = (p.style.display === 'block') ? 'none' : 'block';
+    fechar();
+  }
+  function sugerir(el){ document.getElementById('ia-q').value = el.textContent; perguntarIA(); }
+  function esc(s){ return String(s).replace(/[&<>]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+  async function perguntarIA(){
+    var q = document.getElementById('ia-q').value.trim();
+    if(!q) return;
+    var R = document.getElementById('ia-r'), T = document.getElementById('ia-t');
+    R.textContent = '🤖 investigando…'; T.textContent = '';
+    try{
+      var r = await fetch('/perguntar', {method:'POST',
+        headers:{'Content-Type':'application/json'}, body: JSON.stringify({pergunta:q})});
+      var d = await r.json();
+      if(d.erro){ R.textContent = '⚠ ' + d.erro; return; }
+      // CNPJs da resposta viram links que abrem o grafo
+      R.innerHTML = esc(d.resposta).replace(/\b(\d{8})\b/g,
+        '<span class="cnpj" onclick="buscar(\'$1\')">$1</span>');
+      T.innerHTML = d.trace.map(function(t){
+        return '→ ' + esc(t.ferramenta) + '(' + esc(JSON.stringify(t.args)) + ') ' +
+               t.ms + 'ms' + (t.erro ? ' ⚠' : ''); }).join('<br>') +
+        '<br>' + d.metricas.passos + ' passos · ' + d.metricas.latencia_s + 's · ' +
+        (d.metricas.tokens_entrada + d.metricas.tokens_saida) + ' tokens';
+    }catch(e){ R.textContent = '⚠ falha de rede'; }
   }
 </script>
 </body></html>"""

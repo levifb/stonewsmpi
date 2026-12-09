@@ -13,7 +13,7 @@ WORKDIR $HOME/app
 COPY --chown=user requirements-web.txt .
 RUN pip install --no-cache-dir -r requirements-web.txt
 
-COPY --chown=user app_web.py rotulador_llm.py exemplos.json grupos_llm.json ./
+COPY --chown=user app_web.py rotulador_llm.py caminhos.py exemplos.json grupos_llm.json ./
 COPY --chown=user vendor/ ./vendor/
 COPY --chown=user grupos.db ./
 
